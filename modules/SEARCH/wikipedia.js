@@ -10,7 +10,7 @@ export const wikipediaCommand = {
                 m.react('🔍');
 
                 try {
-                    const response = await fetch(`https://dix.lat/v1/wikipedia?q=${encodeURIComponent(text)}&apikey=${apikey}`);
+                    const response = await fetch(`https://dixhub.one/v1/wikipedia?q=${encodeURIComponent(text)}&apikey=${apikey}`);
                     const json = await response.json();
 
                     if (!json.success || !json.data || !json.data.answer) {
@@ -29,7 +29,7 @@ export const wikipediaCommand = {
                     await conn.sendMessage(m.chat, {
                         product: {
                             productImage: {
-                                url: "https://cdn.dix.lat/me/mhy8_20260910-c91x-3yk1-569c.png"
+                                url: "https://cdn.dixhub.one/me/mhy8_20260910-c91x-3yk1-569c.png"
                             },
                             title: "WIKIPEDIA SEARCH",
                             description: `Información sobre: ${title}`,

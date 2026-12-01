@@ -19,7 +19,7 @@ export const rollwaifuCommand = {
             name: 'rollwaifu',
             alias: ['rw', 'roll'],
             run: async (m, { conn, args, store }) => {
-                const userId = m.sender;
+                const userId = await global.getRealJid(conn, m.sender, m);
                 const chatId = m.chat;
                 const usedPrefix = m.prefix || (m.text?.match(/^[^\w\s]/) || ['.'])[0];
                 const commandName = (m.text || '').trim().slice(usedPrefix.length).split(/\s+/)[0] || 'rollwaifu';

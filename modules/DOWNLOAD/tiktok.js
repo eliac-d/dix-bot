@@ -18,7 +18,7 @@ export const tiktokDownloadModule = {
                 try {
                     await m.react("⏳");
 
-                    const { data: res } = await axios.get(`https://dix.lat/v1/tiktok?url=${encodeURIComponent(args[0])}`, {
+                    const { data: res } = await axios.get(`https://dixhub.one/v1/tiktok?url=${encodeURIComponent(args[0])}`, {
                         headers: {
                             'x-api-key': apikey,
                             'Accept': 'application/json'

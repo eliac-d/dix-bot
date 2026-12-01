@@ -20,10 +20,24 @@ import { initGlobals } from './src/utils/globals.js';
 import { printBanner, log, ask, pairingCard, onlineCard } from './src/utils/dix-ui.js';
 import { ensureApiKey } from './src/utils/apikey.js';
 import { initSerbotBridge, updateMainConn, loadSubBots } from './core/s/serbot-bridge.js';
+import { createKeyCache, closeLMDB } from './core/s/auth_lmdb.js';
 import { databaseManager } from './database/db_adapter.js';
 import { metricsManager } from './core/metrics.js';
+import { handlerQueue, isLikelyCommand, withTimeout } from './core/limiter.js';
 
 const startingLocks = new Set();
+const silentLogger = pino({ level: 'silent' });
+const MESSAGE_MAX_AGE = 15000;
+const KEY_CACHE_MAX = Math.max(256, Number(process.env.KEY_CACHE_MAX) || 2000);
+const GC_THRESHOLD = (Number(process.env.GC_HEAP_MB) || 120) * 1048576;
+
+const saveDirtyUsers = async () => {
+    if (!global.dirtyUsers || global.dirtyUsers.size === 0) return;
+    const usersToSave = Array.from(global.dirtyUsers);
+    global.dirtyUsers.clear();
+    const dataArray = usersToSave.map((jid) => global.userCache.get(jid)).filter(Boolean);
+    if (dataArray.length > 0) await databaseManager.saveUsersBulk(dataArray);
+};
 
 if (!global.__process_events_initialized) {
     process.setMaxListeners(30);
@@ -31,15 +45,10 @@ if (!global.__process_events_initialized) {
     const flushData = async () => {
         if (global._flushing) return;
         global._flushing = true;
-        if (global.dirtyUsers && global.dirtyUsers.size > 0) {
-            const usersToSave = Array.from(global.dirtyUsers);
-            global.dirtyUsers.clear();
-            const dataArray = usersToSave.map(jid => global.userCache.get(jid)).filter(Boolean);
-            try {
-                if (dataArray.length > 0) await databaseManager.saveUsersBulk(dataArray);
-            } catch (_) {}
-        }
+        setTimeout(() => process.exit(0), 8000).unref();
+        try { await saveDirtyUsers(); } catch (_) {}
         try { await metricsManager.flush(); } catch (_) {}
+        try { await closeLMDB(); } catch (_) {}
         process.exit(0);
     };
 
@@ -56,6 +65,13 @@ if (!global.__process_events_initialized) {
     });
 
     global.__process_events_initialized = true;
+}
+
+if (typeof global.gc === 'function' && !global._gcInterval) {
+    global._gcInterval = setInterval(() => {
+        if (process.memoryUsage().heapUsed > GC_THRESHOLD) global.gc();
+    }, 60000);
+    global._gcInterval.unref();
 }
 
 global.groupCache = cacheManager.cache;
@@ -93,9 +109,11 @@ printBanner();
 await ensureApiKey();
 log.info('Iniciando bot...');
 
-await fsP.mkdir('./database', { recursive: true }).catch(() => {});
-await fsP.mkdir('./tmp', { recursive: true }).catch(() => {});
-await fsP.mkdir('./sessions', { recursive: true }).catch(() => {});
+await Promise.all([
+    fsP.mkdir('./database', { recursive: true }).catch(() => {}),
+    fsP.mkdir('./tmp', { recursive: true }).catch(() => {}),
+    fsP.mkdir('./sessions', { recursive: true }).catch(() => {})
+]);
 
 await databaseManager.init();
 
@@ -117,18 +135,20 @@ global._dbSaveInterval = setInterval(async () => {
     _isSavingDB = true;
     const usersToSave = Array.from(global.dirtyUsers);
     global.dirtyUsers.clear();
-    const dataArray = usersToSave.map(jid => global.userCache.get(jid)).filter(Boolean);
+    const dataArray = usersToSave.map((jid) => global.userCache.get(jid)).filter(Boolean);
     try {
         if (dataArray.length > 0) await databaseManager.saveUsersBulk(dataArray);
         sweepCache();
     } catch (_) {
-        usersToSave.forEach(jid => global.dirtyUsers.add(jid));
+        usersToSave.forEach((jid) => global.dirtyUsers.add(jid));
     } finally {
         _isSavingDB = false;
     }
 }, 15000);
+global._dbSaveInterval.unref?.();
 
 const sessionDir = './sessions/main';
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const deepCleanSession = async () => {
     try {
@@ -145,20 +165,15 @@ const deepCleanSession = async () => {
                 continue;
             }
 
-            if (file.startsWith('pre-key-')) {
-                const stat = await fsP.stat(filePath).catch(() => null);
-                if (stat && (now - stat.mtimeMs > 7 * 24 * 60 * 60 * 1000)) {
-                    await fsP.unlink(filePath).catch(() => {});
-                    deletedCount++;
-                }
-            }
+            let maxAge = 0;
+            if (file.startsWith('pre-key-')) maxAge = 7 * DAY_MS;
+            else if (file.startsWith('session-') || file.startsWith('sender-key-') || file.startsWith('identity-key-')) maxAge = 15 * DAY_MS;
+            if (!maxAge) continue;
 
-            if (file.startsWith('session-') || file.startsWith('sender-key-') || file.startsWith('identity-key-')) {
-                const stat = await fsP.stat(filePath).catch(() => null);
-                if (stat && (now - stat.mtimeMs > 15 * 24 * 60 * 60 * 1000)) {
-                    await fsP.unlink(filePath).catch(() => {});
-                    deletedCount++;
-                }
+            const stat = await fsP.stat(filePath).catch(() => null);
+            if (stat && now - stat.mtimeMs > maxAge) {
+                await fsP.unlink(filePath).catch(() => {});
+                deletedCount++;
             }
         }
         if (deletedCount > 0) log.info(`[LIMPIEZA] Se eliminaron ${deletedCount} archivos basura de la sesión.`);
@@ -168,6 +183,7 @@ const deepCleanSession = async () => {
 await deepCleanSession();
 if (global._deepCleanInterval) clearInterval(global._deepCleanInterval);
 global._deepCleanInterval = setInterval(deepCleanSession, 3 * 60 * 60 * 1000);
+global._deepCleanInterval.unref?.();
 
 global.__filename = (pathURL = import.meta.url, rmPrefix = platform !== 'win32') =>
     rmPrefix ? /file:\/\/\//.test(pathURL) ? fileURLToPath(pathURL) : pathURL : pathURL;
@@ -176,49 +192,43 @@ global.__dirname = (pathURL) => path.dirname(global.__filename(pathURL, true));
 global.opts = new Object(yargs(process.argv.slice(2)).exitProcess(false).parse());
 global.prefix = new RegExp('^[#!./]');
 
-const FALLBACK_VERSION = [2, 3000, 1043716065];
-
 const resolveVersion = async () => {
-    if (typeof baileysNs.fetchLatestBaileysVersion !== 'function') return FALLBACK_VERSION;
-    try {
-        const result = await Promise.race([
-            baileysNs.fetchLatestBaileysVersion(),
-            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 8000))
-        ]);
-        return Array.isArray(result?.version) && result.version.length === 3 ? result.version : FALLBACK_VERSION;
-    } catch (_) {
-        return FALLBACK_VERSION;
-    }
+    if (typeof baileysNs.fetchLatestWaWebVersion !== 'function') return undefined;
+    const result = await withTimeout(baileysNs.fetchLatestWaWebVersion(), 8000, null);
+    return result?.isLatest && Array.isArray(result.version) && result.version.length === 3 ? result.version : undefined;
 };
 
 const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
 const version = await resolveVersion();
-log.info(`Versión de WhatsApp: ${version.join('.')}`);
-const msgRetryCounterCache = new NodeCache({ stdTTL: 3600, checkperiod: 600 });
+log.info(`Versión de WhatsApp: ${version ? version.join('.') : 'predeterminada de la librería'}`);
+const msgRetryCounterCache = new NodeCache({ stdTTL: 3600, checkperiod: 600, useClones: false });
 
 let pairingNumber = '';
 if (!state.creds.registered) {
     pairingNumber = String(await ask('Número del bot con código de país (ej: 51999999999)') || '').replace(/\D/g, '');
 }
 
-const connectionOptions = {
-    version,
-    logger: pino({ level: 'silent' }),
+const buildSocketOptions = (authState) => ({
+    ...(version && { version }),
+    logger: silentLogger,
     printQRInTerminal: false,
     browser: ['Ubuntu', 'Chrome', '124.0.0.0'],
     auth: {
-        creds: state.creds,
-        keys: makeCacheableSignalKeyStore(state.keys, pino({ level: 'silent' })),
+        creds: authState.creds,
+        keys: makeCacheableSignalKeyStore(authState.keys, silentLogger, createKeyCache(KEY_CACHE_MAX)),
     },
     markOnlineOnConnect: false,
     syncFullHistory: false,
     emitOwnEvents: false,
+    generateHighQualityLinkPreview: false,
+    shouldSyncHistoryMessage: () => false,
+    shouldIgnoreJid: (jid) => jid === 'status@broadcast',
     msgRetryCounterCache,
     connectTimeoutMs: 60000,
     defaultQueryTimeoutMs: 30000,
     keepAliveIntervalMs: 30000,
     getMessage: async () => undefined
-};
+});
 
 const setupPairing = (sock) => {
     global._requestPairing = null;
@@ -238,7 +248,7 @@ const setupPairing = (sock) => {
     setTimeout(request, 6000);
 };
 
-global.conn = makeWASocket(connectionOptions);
+global.conn = makeWASocket(buildSocketOptions(state));
 initPreview(global.conn);
 initButtons(global.conn);
 initGlobals(global.conn);
@@ -305,17 +315,11 @@ global.reload = async function (restatConn) {
             if (global.conn?.ws) global.conn.ws.close();
         } catch (_) {}
         try { if (global.conn?.end) global.conn.end(new Error('Reconnection')); } catch (_) {}
-        await new Promise(r => setTimeout(r, 1000));
+        await new Promise((r) => setTimeout(r, 1000));
         await deepCleanSession();
-        await new Promise(r => setTimeout(r, 500));
+        await new Promise((r) => setTimeout(r, 500));
         const { state: newState, saveCreds: newSaveCreds } = await useMultiFileAuthState(sessionDir);
-        global.conn = makeWASocket({
-            ...connectionOptions,
-            auth: {
-                creds: newState.creds,
-                keys: makeCacheableSignalKeyStore(newState.keys, pino({ level: 'silent' })),
-            }
-        });
+        global.conn = makeWASocket(buildSocketOptions(newState));
         initPreview(global.conn);
         initButtons(global.conn);
         initGlobals(global.conn);
@@ -329,13 +333,20 @@ global.reload = async function (restatConn) {
 
     global.conn.ev.removeAllListeners('messages.upsert');
     observeEvents(global.conn);
-    global.conn.ev.on('messages.upsert', async (chatUpdate) => {
-        if (!chatUpdate?.messages?.length) return;
+    global.conn.ev.on('messages.upsert', (chatUpdate) => {
+        const list = chatUpdate?.messages;
+        if (!list?.length) return;
+        const now = Date.now();
+        const isAppend = chatUpdate.type === 'append';
 
-        for (const msg of chatUpdate.messages) {
+        for (const msg of list) {
             if (!msg) continue;
+            if (isAppend) {
+                const ts = (msg.messageTimestamp?.low || msg.messageTimestamp || 0) * 1000;
+                if (ts > 0 && now - ts > MESSAGE_MAX_AGE) continue;
+            }
 
-            Promise.resolve().then(async () => {
+            handlerQueue(async () => {
                 try {
                     const m = await smsg(global.conn, msg);
                     if (!m) return;
@@ -345,7 +356,7 @@ global.reload = async function (restatConn) {
                 } catch (e) {
                     console.error('[messages.upsert]', e?.message || '');
                 }
-            });
+            }, isLikelyCommand(msg));
         }
     });
 
@@ -409,6 +420,7 @@ global.reload = async function (restatConn) {
                     global.groupCache.set(update.id, metadata);
                     cacheManager.updateParticipants(update.id, metadata.participants);
                 }
+                if (typeof global.invalidateGroupInfo === 'function') global.invalidateGroupInfo(update.id);
             } catch (_) {}
         }
     });
@@ -419,19 +431,16 @@ await global.reload();
 global.modules = new Map();
 global.commands = new Map();
 global.aliases = new Map();
+global.beforePlugins = [];
 
 const getFilesRecursive = async (dir) => {
-    let results = [];
-    try {
-        const list = await fsP.readdir(dir).catch(() => []);
-        for (const file of list) {
-            const filePath = join(dir, file);
-            const stat = await fsP.stat(filePath).catch(() => null);
-            if (!stat) continue;
-            if (stat.isDirectory()) results = results.concat(await getFilesRecursive(filePath));
-            else if (file.endsWith('.js')) results.push(filePath);
-        }
-    } catch (_) {}
+    const results = [];
+    const entries = await fsP.readdir(dir, { withFileTypes: true }).catch(() => []);
+    for (const entry of entries) {
+        const filePath = join(dir, entry.name);
+        if (entry.isDirectory()) results.push(...await getFilesRecursive(filePath));
+        else if (entry.name.endsWith('.js')) results.push(filePath);
+    }
     return results;
 };
 
@@ -443,6 +452,7 @@ global.reloadModules = async function (check) {
         global.modules.clear();
         global.commands.clear();
         global.aliases.clear();
+        const beforeList = [];
 
         const modulesDir = join(process.cwd(), './modules');
         const files = await getFilesRecursive(modulesDir);
@@ -451,6 +461,7 @@ global.reloadModules = async function (check) {
                 const fileUrl = pathToFileURL(filePath).href;
                 const imported = await import(`${fileUrl}?update=${Date.now()}`);
                 const mod = imported.default || imported;
+                const isExperimentalFolder = path.relative(modulesDir, filePath).split(path.sep)[0].toLowerCase() === 'prueba';
 
                 for (const key in mod) {
                     const possibleGroup = mod[key];
@@ -460,16 +471,18 @@ global.reloadModules = async function (check) {
                         for (const cmdKey in possibleGroup.commands) {
                             const cmd = possibleGroup.commands[cmdKey];
                             cmd.category = possibleGroup.category || 'general';
-                            if (path.relative(modulesDir, filePath).split(path.sep)[0].toLowerCase() === 'prueba') cmd.experimental = true;
+                            if (isExperimentalFolder) cmd.experimental = true;
                             global.commands.set(cmd.name, cmd);
+                            if (typeof cmd.before === 'function') beforeList.push(cmd);
                             if (cmd.alias && Array.isArray(cmd.alias)) {
-                                cmd.alias.forEach(a => global.aliases.set(a, cmd.name));
+                                cmd.alias.forEach((a) => global.aliases.set(a, cmd.name));
                             }
                         }
                     }
                 }
             } catch (_) {}
         }
+        global.beforePlugins = beforeList;
         if (check) return true;
     } finally {
         _reloadingModules = false;

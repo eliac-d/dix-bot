@@ -1,5 +1,15 @@
-import { jidDecode } from '@whiskeysockets/baileys'
-import { getRealJid } from '../../../core/identifier.js'
+import {
+  resolveProfile,
+  ensureProfile,
+  senderSources,
+  findPendingGame,
+  isMarried,
+  updateProfile,
+  syncCaches,
+  applyToUser,
+  labelFromIds,
+  mentionList
+} from './marriage-ids.js'
 
 export const acceptCommand = {
     category: 'social',
@@ -7,89 +17,69 @@ export const acceptCommand = {
         aceptar: {
             name: 'aceptar',
             alias: [],
-            run: async (m, { conn, text, command, user, usedPrefix }) => {
+            run: async (m, { conn, user }) => {
                 global.weddingGames = global.weddingGames || {}
 
-                const emisorJid = m.sender
-                const llaveChat = m.chat
-
-                const dbUser = await global.User.findOne({ id: emisorJid })
-                if (!dbUser) {
-                    return m.reply('*♛ ERROR ✧*\n\n╰❒ Perfil no cargado. Escribe algo más para registrarte.')
+                const emisor = await resolveProfile(conn, senderSources(m))
+                if (!emisor.ids.length) {
+                    return m.reply('*♛ ERROR ✧*\n\n╰❒ No se pudo identificar tu perfil. Intenta de nuevo.')
                 }
 
-                const idJuego = Object.keys(global.weddingGames).find(key => 
-                    key.startsWith(llaveChat) && global.weddingGames[key].receptor === emisorJid
-                )
-                const juego = idJuego ? global.weddingGames[idJuego] : null
+                const pending = findPendingGame(m.chat, emisor)
+                if (!pending) return m.reply('*♛ AVISO ✧*\n\n╰❒ No tienes peticiones pendientes.')
 
-                if (!juego) return m.reply('*♛ AVISO ✧*\n\n╰❒ No tienes peticiones pendientes.')
+                const { key, game } = pending
+                clearTimeout(game.timeout)
+                delete global.weddingGames[key]
 
-                clearTimeout(juego.timeout)
-
-                const parejaA = await global.User.findOne({ id: juego.solicitante })
-                const parejaB = await global.User.findOne({ id: juego.receptor })
+                const parejaA = await ensureProfile(await resolveProfile(conn, game.solicitanteIds))
+                const parejaB = await ensureProfile(await resolveProfile(conn, game.receptorIds))
 
                 if (!parejaA || !parejaB) {
-                    delete global.weddingGames[idJuego]
                     return m.reply('*♛ ERROR ✧*\n\n╰❒ Usuario no encontrado en la base de datos.')
                 }
 
-                if (juego.tipo === 'divorcio') {
-                    await global.User.findOneAndUpdate({ id: juego.solicitante }, { $set: { marry: '', marryDate: 0 } })
-                    await global.User.findOneAndUpdate({ id: juego.receptor }, { $set: { marry: '', marryDate: 0 } })
-
-                    if (user) {
-                        user.marry = ''
+                if (game.tipo === 'divorcio') {
+                    const fields = { marry: '', marryDate: 0 }
+                    try {
+                        await updateProfile(parejaA, fields)
+                        await updateProfile(parejaB, fields)
+                    } catch {
+                        return m.reply('*♛ ERROR ✧*\n\n╰❒ No se pudo completar el divorcio. Intenta de nuevo.')
                     }
-                    const cachesGlobales = [global.db?.data?.users, global.db?.users, global.users]
-                    for (const cache of cachesGlobales) {
-                        if (cache) {
-                            if (cache[juego.solicitante]) {
-                                cache[juego.solicitante].marry = ''
-                            }
-                            if (cache[juego.receptor]) {
-                                cache[juego.receptor].marry = ''
-                            }
-                        }
-                    }
-
-                    delete global.weddingGames[idJuego]
+                    syncCaches(parejaA, fields)
+                    syncCaches(parejaB, fields)
+                    applyToUser(user, fields)
                     return m.reply('*♛ DIVORCIO FINALIZADO ✧*\n\n╰❒ Ambos han aceptado la separación. Ahora son libres.')
                 }
 
-                const casadoA = parejaA.marry
-                const casadoB = parejaB.marry
-
-                if ((casadoA && casadoA !== "") || (casadoB && casadoB !== "")) {
-                    delete global.weddingGames[idJuego]
+                if (isMarried(parejaA) || isMarried(parejaB)) {
                     return m.reply('*♛ ERROR ✧*\n\n╰❒ Uno de los dos ya se casó con otra persona.')
                 }
 
-                await global.User.findOneAndUpdate({ id: juego.solicitante }, { $set: { marry: juego.receptor, marryDate: Date.now() } })
-                await global.User.findOneAndUpdate({ id: juego.receptor }, { $set: { marry: juego.solicitante, marryDate: Date.now() } })
+                const now = Date.now()
+                const fieldsA = { marry: parejaB.id, marryDate: now }
+                const fieldsB = { marry: parejaA.id, marryDate: now }
 
-                if (user) {
-                    const parejaIdentificada = juego.solicitante === emisorJid ? juego.receptor : juego.solicitante
-                    user.marry = parejaIdentificada
-                }
-                const cachesGlobales = [global.db?.data?.users, global.db?.users, global.users]
-                for (const cache of cachesGlobales) {
-                    if (cache) {
-                        if (cache[juego.solicitante]) {
-                            cache[juego.solicitante].marry = juego.receptor
-                        }
-                        if (cache[juego.receptor]) {
-                            cache[juego.receptor].marry = juego.solicitante
-                        }
+                try {
+                    await updateProfile(parejaA, fieldsA)
+                    try {
+                        await updateProfile(parejaB, fieldsB)
+                    } catch (error) {
+                        await updateProfile(parejaA, { marry: '', marryDate: 0 }).catch(() => {})
+                        throw error
                     }
+                } catch {
+                    return m.reply('*♛ ERROR ✧*\n\n╰❒ No se pudo completar la boda. Intenta de nuevo.')
                 }
 
-                delete global.weddingGames[idJuego]
+                syncCaches(parejaA, fieldsA)
+                syncCaches(parejaB, fieldsB)
+                applyToUser(user, fieldsB)
 
                 return conn.sendMessage(m.chat, {
-                    text: `*♛ ¡BODA FINALIZADA! ✧*\n\n╰❒ @${juego.solicitante.split('@')[0]} y @${juego.receptor.split('@')[0]} ahora están casados.`,
-                    contextInfo: { mentionedJid: [juego.solicitante, juego.receptor] }
+                    text: `*♛ ¡BODA FINALIZADA! ✧*\n\n╰❒ ${labelFromIds(parejaA.ids)} y ${labelFromIds(parejaB.ids)} ahora están casados.`,
+                    contextInfo: { mentionedJid: mentionList(parejaA.ids, parejaB.ids) }
                 }, { quoted: m })
             }
         }

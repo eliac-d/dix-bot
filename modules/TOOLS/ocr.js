@@ -48,7 +48,7 @@ export const ocrCommand = {
                         contentType: mime
                     });
 
-                    const cdnResponse = await fetch('https://cdn.dix.lat/upload/tmp?ttl=60', {
+                    const cdnResponse = await fetch('https://cdn.dixhub.one/upload/tmp?ttl=60', {
                         method: 'POST',
                         body: form,
                         headers: form.getHeaders()
@@ -66,7 +66,7 @@ export const ocrCommand = {
 
                     const tempImageUrl = cdnData.data.url;
                     
-                    const ocrApiUrl = `https://dix.lat/v1/ocr?url=${encodeURIComponent(tempImageUrl)}&apikey=${apikey}`;
+                    const ocrApiUrl = `https://dixhub.one/v1/ocr?url=${encodeURIComponent(tempImageUrl)}&apikey=${apikey}`;
 
                     const ocrResponse = await fetch(ocrApiUrl);
                     const ocrResult = await ocrResponse.json();

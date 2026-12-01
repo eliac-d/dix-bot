@@ -16,7 +16,7 @@ export const instagramDownloadModule = {
                 try {
                     if (m.react) await m.react("⏳")
 
-                    const res = await fetch(`https://dix.lat/v1/instagram?url=${encodeURIComponent(args[0])}`, {
+                    const res = await fetch(`https://dixhub.one/v1/instagram?url=${encodeURIComponent(args[0])}`, {
                         headers: {
                             'x-api-key': apikey,
                             'Accept': 'application/json'

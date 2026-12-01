@@ -173,7 +173,7 @@ Puedes apoyar realizando una donación o contribución voluntaria para ayudarnos
                         const botonesUnificados = [
                             { text: 'Copiar Código', copy: code },
                             { text: 'Términos', id: `${usedPrefix}terminos` }/*,
-                            { text: 'Subbots', webview: 'https://dix.lat/katsuki' }*/
+                            { text: 'Subbots', webview: 'https://dixhub.one/katsuki' }*/
                         ];
 
                         const opcionesUnificadas = {

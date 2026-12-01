@@ -1,7 +1,9 @@
 {
   "1": {
     "name": "Katsuki Bakugo",
-    "ids": [],
+    "ids": [
+      "5212727826085@s.whatsapp.net"
+    ],
     "botNames": [
       "𝐊𝐚𝐭𝐬𝐮𝐤𝐢 𝐌𝐃",
       "𝐊𝐚𝐭𝐬𝐮𝐤𝐢 𝐁𝐨𝐭",
@@ -15,11 +17,11 @@
       "𝖡𝖺𝗄𝗎𝗀𝗈 𝖡𝗈𝗍"
     ],
     "botImages": [
-      "https://cdn.dix.lat/me/0lkj_20260829-c91x-2p9h-f407.png",
-      "https://cdn.dix.lat/me/138d_20260829-c91x-hp1s-a51f.jpg",
-      "https://cdn.dix.lat/me/e9jz_20260829-c91x-4tv6-9982.jpg",
-      "https://cdn.dix.lat/me/8cit_20260829-c91x-zss9-92ac.jpg",
-      "https://cdn.dix.lat/me/oaq9_20260829-c91x-t2de-31a0.jpg"
+      "https://cdn.dixhub.one/me/0lkj_20260829-c91x-2p9h-f407.png",
+      "https://cdn.dixhub.one/me/138d_20260829-c91x-hp1s-a51f.jpg",
+      "https://cdn.dixhub.one/me/e9jz_20260829-c91x-4tv6-9982.jpg",
+      "https://cdn.dixhub.one/me/8cit_20260829-c91x-zss9-92ac.jpg",
+      "https://cdn.dixhub.one/me/oaq9_20260829-c91x-t2de-31a0.jpg"
     ]
   },
   "2": {
@@ -32,24 +34,33 @@
       "ᴅᴇᴋᴜ ʙᴏᴛ"
     ],
     "botImages": [
-      "https://cdn.dix.lat/me/7s3o_20260918-c91x-yr8n-6fd7.jpg", "https://cdn.dix.lat/me/y2cf_20260918-c91x-ijcz-70bd.jpg", "https://cdn.dix.lat/me/dzsh_20260918-c91x-4xpj-d398.jpg", "https://cdn.dix.lat/me/ld2r_20260917-c91x-wb3g-dcd1.jpg", "https://cdn.dix.lat/me/45fq_20260917-c91x-eezg-ceda.jpg", "https://cdn.dix.lat/me/9prt_20260918-c91x-ki3w-4929.jpg"
+      "https://cdn.dixhub.one/me/7s3o_20260918-c91x-yr8n-6fd7.jpg",
+      "https://cdn.dixhub.one/me/y2cf_20260918-c91x-ijcz-70bd.jpg",
+      "https://cdn.dixhub.one/me/dzsh_20260918-c91x-4xpj-d398.jpg",
+      "https://cdn.dixhub.one/me/ld2r_20260917-c91x-wb3g-dcd1.jpg",
+      "https://cdn.dixhub.one/me/45fq_20260917-c91x-eezg-ceda.jpg",
+      "https://cdn.dixhub.one/me/9prt_20260918-c91x-ki3w-4929.jpg"
     ]
-},
-"3": {
+  },
+  "3": {
     "name": "Kirito",
-    "ids": [  "default" ],
-    "botNames": ["❖ 𝑲𝑰𝑹𝑰𝑻𝑶 - 𝑩𝑶𝑻 𝑴𝑫 ❖", 
-"⧫ Kɪʀɪᴛᴏ-Bᴏᴛ MD ⧫", 
-"𖦹 𝘒𝘪𝘳𝘪𝘵𝘰𝘉𝘰𝘵 𝘔𝘋 𖦹", 
-"⌠ 𝙆𝙞𝙧𝙞𝙩𝙤-𝘽𝙤𝙩 𝙈𝘿 ⌡"],
+    "ids": [
+      "default"
+    ],
+    "botNames": [
+      "❖ 𝑲𝑰𝑹𝑰𝑻𝑶 - 𝑩𝑶𝑻 𝑴𝑫 ❖",
+      "⧫ Kɪʀɪᴛᴏ-Bᴏᴛ MD ⧫",
+      "𖦹 𝘒𝘪𝘳𝘪𝘵𝘰𝘉𝘰𝘵 𝘔𝘋 𖦹",
+      "⌠ 𝙆𝙞𝙧𝙞𝙩𝙤-𝘽𝙤𝙩 𝙈𝘿 ⌡"
+    ],
     "botImages": [
-      "https://cdn.dix.lat/me/ih8l_20261121-r2x1-9lja-a8c2.jpg",
-      "https://cdn.dix.lat/me/1tte_20261121-r2x1-eu66-c72d.jpg",
-      "https://cdn.dix.lat/me/263a_20261121-r2x1-txi2-a511.jpg",
-      "https://cdn.dix.lat/me/54r3_20261121-r2x1-sf3j-1ccc.jpg",
-      "https://cdn.dix.lat/me/7o6g_20261121-r2x1-33pb-abeb.jpg",
-    "https://cdn.dix.lat/me/9gwo_20261121-r2x1-abmd-2bc8.jpg"
-]
+      "https://cdn.dixhub.one/me/ih8l_20261121-r2x1-9lja-a8c2.jpg",
+      "https://cdn.dixhub.one/me/1tte_20261121-r2x1-eu66-c72d.jpg",
+      "https://cdn.dixhub.one/me/263a_20261121-r2x1-txi2-a511.jpg",
+      "https://cdn.dixhub.one/me/54r3_20261121-r2x1-sf3j-1ccc.jpg",
+      "https://cdn.dixhub.one/me/7o6g_20261121-r2x1-33pb-abeb.jpg",
+      "https://cdn.dixhub.one/me/9gwo_20261121-r2x1-abmd-2bc8.jpg"
+    ]
   },
   "4": {
     "name": "Minecraft",
@@ -60,7 +71,13 @@
       "░▒▓ 𝘔𝘪𝘯𝘦𝘤𝘳𝘢𝘧𝘵 𝘔𝘋 ▓▒░",
       "⌠ ⬟ 𝘾𝙧𝙖𝙛𝙩-𝘽𝙤𝙩 𝙈𝘿 ⬟ ⌡"
     ],
-    "botImages": ["https://cdn.dix.lat/me/2id9_20260919-c91x-t831-60be.jpg", "https://cdn.dix.lat/me/gjej_20260919-c91x-68cw-fd73.jpg", "https://cdn.dix.lat/me/gagp_20260919-c91x-tr7g-841f.jpg", "https://cdn.dix.lat/me/g0bi_20260919-c91x-gobn-8af0.jpg", "https://cdn.dix.lat/me/5uxu_20261003-c91x-no8x-c00d.jpg"]
+    "botImages": [
+      "https://cdn.dixhub.one/me/2id9_20260919-c91x-t831-60be.jpg",
+      "https://cdn.dixhub.one/me/gjej_20260919-c91x-68cw-fd73.jpg",
+      "https://cdn.dixhub.one/me/gagp_20260919-c91x-tr7g-841f.jpg",
+      "https://cdn.dixhub.one/me/g0bi_20260919-c91x-gobn-8af0.jpg",
+      "https://cdn.dixhub.one/me/5uxu_20261003-c91x-no8x-c00d.jpg"
+    ]
   },
   "5": {
     "name": "Gatos",
@@ -71,6 +88,190 @@
       "░𝘎𝘢𝘵𝘰 𝘔𝘋 ✫",
       "⌠♫ 𝗚𝗮𝘁𝗼 𝗕𝗼𝘁 𝗠𝗗 ☪⌡"
     ],
-    "botImages": ["https://cdn.dix.lat/me/z52d_20261003-c91x-bs3e-b5a9.jpg", "https://cdn.dix.lat/me/d684_20261003-c91x-2eqo-d09d.jpg", "https://cdn.dix.lat/me/6snf_20261003-c91x-lgw8-b662.jpg", "https://cdn.dix.lat/me/0l2b_20261003-c91x-p8g6-21c8.jpg", "https://cdn.dix.lat/me/5uxu_20261003-c91x-no8x-c00d.jpg"]
+    "botImages": [
+      "https://cdn.dixhub.one/me/z52d_20261003-c91x-bs3e-b5a9.jpg",
+      "https://cdn.dixhub.one/me/d684_20261003-c91x-2eqo-d09d.jpg",
+      "https://cdn.dixhub.one/me/6snf_20261003-c91x-lgw8-b662.jpg",
+      "https://cdn.dixhub.one/me/0l2b_20261003-c91x-p8g6-21c8.jpg",
+      "https://cdn.dixhub.one/me/5uxu_20261003-c91x-no8x-c00d.jpg"
+    ]
+  },
+  "custom_573103071178@s.whatsapp.net": {
+    "name": "Personalizado (573103071178@s.whatsapp.net)",
+    "botNames": [
+      "❖ 𝑲𝑰𝑹𝑰𝑻𝑶 - 𝑩𝑶𝑻 𝑴𝑫 ❖",
+      "⧫ Kɪʀɪᴛᴏ-Bᴏᴛ MD ⧫",
+      "𖦹 𝘒𝘪𝘳𝘪𝘵𝘰𝘉𝘰𝘵 𝘔𝘋 𖦹",
+      "⌠ 𝙆𝙞𝙧𝙞𝙩𝙤-𝘽𝙤𝙩 𝙈𝘿 ⌡"
+    ],
+    "botImages": [
+      "https://cdn.dixhub.one/me/tmp/11eb1a12-7150-4f14-a99f-9d81d405b348.jpg"
+    ],
+    "channelJid": "120363406846602793@newsletter",
+    "url": "https://dixhub.one/s/channel"
+  },
+  "custom_18293425541@s.whatsapp.net": {
+    "name": "Personalizado (18293425541@s.whatsapp.net)",
+    "botNames": [
+      "𝐭𝐡𝐞 𝐦𝐞𝐧𝐭𝐚𝐥𝐢𝐬𝐭🔞"
+    ],
+    "botImages": [
+      "https://cdn.dixhub.one/me/tmp/c036a9aa-9980-4933-950d-201303b5616b.jpg"
+    ],
+    "channelJid": "120363406846602793@newsletter",
+    "url": "https://dixhub.one/s/channel"
+  },
+  "custom_595975396083@s.whatsapp.net": {
+    "name": "Personalizado (595975396083@s.whatsapp.net)",
+    "botNames": [
+      "FURRY"
+    ],
+    "botImages": [
+      "https://cdn.dixhub.one/me/tmp/85118157-57d6-4855-9299-35be5196908f.jpg"
+    ],
+    "channelJid": "120363406846602793@newsletter",
+    "url": "https://dixhub.one/s/channel"
+  },
+  "custom_5493751381547@s.whatsapp.net": {
+    "name": "Personalizado (5493751381547@s.whatsapp.net)",
+    "botNames": [
+      "Barack Obama"
+    ],
+    "botImages": [
+      "https://cdn.dixhub.one/me/tmp/5bf5eda5-d92e-45bb-96d2-91ae215ca43b.jpg"
+    ],
+    "channelJid": "120363406846602793@newsletter",
+    "url": "https://dixhub.one/s/channel"
+  },
+  "custom_573135305425@s.whatsapp.net": {
+    "name": "Personalizado (573135305425@s.whatsapp.net)",
+    "botNames": [
+      "✞『𝐎𝐍𝐘𝐗』メ𝐁𝐎𝐓✞"
+    ],
+    "botImages": [
+      "https://cdn.dixhub.one/me/ih8l_20261121-r2x1-9lja-a8c2.jpg",
+      "https://cdn.dixhub.one/me/1tte_20261121-r2x1-eu66-c72d.jpg",
+      "https://cdn.dixhub.one/me/263a_20261121-r2x1-txi2-a511.jpg",
+      "https://cdn.dixhub.one/me/54r3_20261121-r2x1-sf3j-1ccc.jpg",
+      "https://cdn.dixhub.one/me/7o6g_20261121-r2x1-33pb-abeb.jpg",
+      "https://cdn.dixhub.one/me/9gwo_20261121-r2x1-abmd-2bc8.jpg"
+    ],
+    "channelJid": "120363406846602793@newsletter",
+    "url": "https://dixhub.one/s/channel"
+  },
+  "custom_50360999314@s.whatsapp.net": {
+    "name": "Personalizado (50360999314@s.whatsapp.net)",
+    "botNames": [
+      "kale"
+    ],
+    "botImages": [
+      "https://cdn.dixhub.one/me/tmp/6e7cff84-8809-4937-b5f0-b35604224aa4.jpg"
+    ],
+    "channelJid": "120363406846602793@newsletter",
+    "url": "https://dixhub.one/s/channel"
+  },
+  "custom_573232209365@s.whatsapp.net": {
+    "name": "Personalizado (573232209365@s.whatsapp.net)",
+    "botNames": [
+      "~𝑺𝒕𝒆𝒗𝒆~"
+    ],
+    "botImages": [
+      "https://cdn.dixhub.one/me/tmp/450fbc93-1aea-4c13-907c-69fc40023ef2.jpg"
+    ],
+    "channelJid": "120363406846602793@newsletter",
+    "url": "https://dixhub.one/s/channel"
+  },
+  "custom_5350577181@s.whatsapp.net": {
+    "name": "Personalizado (5350577181@s.whatsapp.net)",
+    "botNames": [
+      "(⁠づ⁠￣⁠ ⁠³⁠￣⁠)⁠づ²•⁰"
+    ],
+    "botImages": [
+      "https://cdn.dixhub.one/me/tmp/589b93c2-f82a-4ef2-8696-87ea784947aa.jpg"
+    ],
+    "channelJid": "120363406846602793@newsletter",
+    "url": "https://dixhub.one/s/channel"
+  },
+  "custom_5493812094105@s.whatsapp.net": {
+    "name": "Personalizado (5493812094105@s.whatsapp.net)",
+    "botNames": [
+      "❖ 𝑲𝑰𝑹𝑰𝑻𝑶 - 𝑩𝑶𝑻 𝑴𝑫 ❖",
+      "⧫ Kɪʀɪᴛᴏ-Bᴏᴛ MD ⧫",
+      "𖦹 𝘒𝘪𝘳𝘪𝘵𝘰𝘉𝘰𝘵 𝘔𝘋 𖦹",
+      "⌠ 𝙆𝙞𝙧𝙞𝙩𝙤-𝘽𝙤𝙩 𝙈𝘿 ⌡"
+    ],
+    "botImages": [
+      "https://cdn.dixhub.one/me/tmp/6e2b4505-cc01-4723-8fc1-7cf5e13ef343.jpg"
+    ],
+    "channelJid": "120363406846602793@newsletter",
+    "url": "https://dixhub.one/s/channel"
+  },
+  "custom_595993267098@s.whatsapp.net": {
+    "name": "Personalizado (595993267098@s.whatsapp.net)",
+    "botNames": [
+      "𝕭𝖆𝖐𝖚𝖌𝖔𝖚 𝕶𝖆𝖙𝖘𝖚𝖐𝖎"
+    ],
+    "botImages": [
+      "https://cdn.dixhub.one/me/tmp/d30c5a25-95e7-4f8d-a0d4-366a74859085.jpg"
+    ],
+    "channelJid": "120363406846602793@newsletter",
+    "url": "https://dixhub.one/s/channel"
+  },
+  "custom_18493810849@s.whatsapp.net": {
+    "name": "Personalizado (18493810849@s.whatsapp.net)",
+    "botNames": [
+      "𝐘𝐚𝐲𝐨 𝐁𝐨𝐭"
+    ],
+    "botImages": [
+      "https://cdn.dixhub.one/me/tmp/a2f57a90-8931-409e-80d7-cbe66f0676fb.jpg"
+    ],
+    "channelJid": "120363406846602793@newsletter",
+    "url": "https://dixhub.one/s/channel"
+  },
+  "custom_584147615909@s.whatsapp.net": {
+    "name": "Personalizado (584147615909@s.whatsapp.net)",
+    "botNames": [
+      "kurumi tokisaki"
+    ],
+    "botImages": [
+      "https://cdn.dixhub.one/me/tmp/daeb90b7-6f87-4a04-89e4-2e50a8598204.jpg"
+    ],
+    "channelJid": "120363406846602793@newsletter",
+    "url": "https://dixhub.one/s/channel"
+  },
+  "custom_18093924834@s.whatsapp.net": {
+    "name": "Personalizado (18093924834@s.whatsapp.net)",
+    "botNames": [
+      "kittysita🧸🎀."
+    ],
+    "botImages": [
+      "https://cdn.dixhub.one/me/ih8l_20261121-r2x1-9lja-a8c2.jpg",
+      "https://cdn.dixhub.one/me/1tte_20261121-r2x1-eu66-c72d.jpg",
+      "https://cdn.dixhub.one/me/263a_20261121-r2x1-txi2-a511.jpg",
+      "https://cdn.dixhub.one/me/54r3_20261121-r2x1-sf3j-1ccc.jpg",
+      "https://cdn.dixhub.one/me/7o6g_20261121-r2x1-33pb-abeb.jpg",
+      "https://cdn.dixhub.one/me/9gwo_20261121-r2x1-abmd-2bc8.jpg"
+    ],
+    "channelJid": "120363406846602793@newsletter",
+    "url": "https://dixhub.one/s/channel"
+  },
+  "custom_573224571074@s.whatsapp.net": {
+    "name": "Personalizado (573224571074@s.whatsapp.net)",
+    "botNames": [
+      "❖ 𝑲𝑰𝑹𝑰𝑻𝑶 - 𝑩𝑶𝑻 𝑴𝑫 ❖",
+      "⧫ Kɪʀɪᴛᴏ-Bᴏᴛ MD ⧫",
+      "𖦹 𝘒𝘪𝘳𝘪𝘵𝘰𝘉𝘰𝘵 𝘔𝘋 𖦹",
+      "⌠ 𝙆𝙞𝙧𝙞𝙩𝙤-𝘽𝙤𝙩 𝙈𝘿 ⌡"
+    ],
+    "botImages": [
+      "https://cdn.dixhub.one/me/ih8l_20261121-r2x1-9lja-a8c2.jpg",
+      "https://cdn.dixhub.one/me/1tte_20261121-r2x1-eu66-c72d.jpg",
+      "https://cdn.dixhub.one/me/263a_20261121-r2x1-txi2-a511.jpg",
+      "https://cdn.dixhub.one/me/54r3_20261121-r2x1-sf3j-1ccc.jpg",
+      "https://cdn.dixhub.one/me/7o6g_20261121-r2x1-33pb-abeb.jpg",
+      "https://cdn.dixhub.one/me/9gwo_20261121-r2x1-abmd-2bc8.jpg"
+    ],
+    "channelJid": "120363406846602793@newsletter",
+    "url": "https://dixhub.one/s/channel"
   }
 }

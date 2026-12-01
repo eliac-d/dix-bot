@@ -37,7 +37,7 @@ export const transcribeModule = {
                     const blob = new Blob([buffer], { type: mime || 'audio/ogg' });
                     formData.append('file', blob, fileName);
 
-                    const response = await axios.post('https://dix.lat/v1/transcribe', formData, {
+                    const response = await axios.post('https://dixhub.one/v1/transcribe', formData, {
                         headers: {
                             'x-api-key': apikey,
                             'User-Agent': UA,

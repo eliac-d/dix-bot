@@ -174,15 +174,15 @@ export const stickerPackCommand = {
 
                     if (targetUrl.startsWith('https://sticker.ly/s/')) {
                         fromUrl = true;
-                        const { data: dlRes } = await axios.get(`https://dix.lat/v1/stickerly?url=${encodeURIComponent(targetUrl)}&apikey=${global.apikey}`);
+                        const { data: dlRes } = await axios.get(`https://dixhub.one/v1/stickerly?url=${encodeURIComponent(targetUrl)}&apikey=${global.apikey}`);
                         if (!dlRes.success || !dlRes.data?.stickers) return m.reply('Error al descargar el paquete.');
                         packData = dlRes.data;
                     } else {
-                        const { data: searchRes } = await axios.get(`https://dix.lat/v1/stickerly?q=${encodeURIComponent(text)}&apikey=${global.apikey}`);
+                        const { data: searchRes } = await axios.get(`https://dixhub.one/v1/stickerly?q=${encodeURIComponent(text)}&apikey=${global.apikey}`);
                         if (!searchRes.success || !searchRes.data?.packs?.length) return m.reply('Sin resultados.');
                         const pack = searchRes.data.packs[0];
 
-                        const { data: dlRes } = await axios.get(`https://dix.lat/v1/stickerly?url=${encodeURIComponent(pack.url)}&apikey=${global.apikey}`);
+                        const { data: dlRes } = await axios.get(`https://dixhub.one/v1/stickerly?url=${encodeURIComponent(pack.url)}&apikey=${global.apikey}`);
                         if (!dlRes.success || !dlRes.data?.stickers) return m.reply('Error al descargar.');
                         packData = dlRes.data;
                     }

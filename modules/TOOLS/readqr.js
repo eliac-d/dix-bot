@@ -12,7 +12,7 @@ export const downloadsModule = {
                 const q = m.quoted ? m.quoted : m;
                 const mime = (q.msg || q).mimetype || '';
 
-                let apiUrl = `https://dix.lat/v1/readqr`;
+                let apiUrl = `https://dixhub.one/v1/readqr`;
                 let options = {
                     headers: {
                         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',

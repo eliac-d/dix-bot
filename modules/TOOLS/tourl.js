@@ -60,7 +60,7 @@ export const uploadCommand = {
                             const blob = new Blob([buffer], { type: mime || type?.mime || 'application/octet-stream' });
                             formData.append('file', blob, fileName);
 
-                            const response = await fetch('https://cdn.dix.lat/upload', {
+                            const response = await fetch('https://cdn.dixhub.one/upload', {
                                 method: 'POST',
                                 body: formData,
                                 headers: { 'User-Agent': 'Drive-Client' }
@@ -91,7 +91,7 @@ export const uploadCommand = {
                             txt += `\n`;
                         }
 
-                        txt += `> *Powered by dix.lat - Deylin.*`;
+                        txt += `> *Powered by dixhub.one - Deylin.*`;
 
                         await conn.sendMessage(m.chat, { text: txt }, { quoted: m });
                         await m.react('✅');

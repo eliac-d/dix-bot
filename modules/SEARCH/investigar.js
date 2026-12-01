@@ -16,7 +16,7 @@ export const downloadsModule = {
 
                 
                 try {
-                    const apiUrl = `https://dix.lat/v1/investigar?q=${encodeURIComponent(queryParam)}&apikey=${encodeURIComponent(apiKey)}`;
+                    const apiUrl = `https://dixhub.one/v1/investigar?q=${encodeURIComponent(queryParam)}&apikey=${encodeURIComponent(apiKey)}`;
 
                     const response = await fetch(apiUrl, {
                         headers: {

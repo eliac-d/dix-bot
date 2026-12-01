@@ -6,9 +6,7 @@ import { initAuthCreds, proto } from '@whiskeysockets/baileys';
 
 const DB_DIR = path.resolve(process.cwd(), 'sessions');
 
-if (!fs.existsSync(DB_DIR)) {
-    fs.mkdirSync(DB_DIR, { recursive: true });
-}
+if (!fs.existsSync(DB_DIR)) fs.mkdirSync(DB_DIR, { recursive: true });
 
 const db = new DatabaseSync(path.join(DB_DIR, 'subbots.db'));
 
@@ -16,6 +14,10 @@ db.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA synchronous = NORMAL;
     PRAGMA busy_timeout = 5000;
+    PRAGMA temp_store = MEMORY;
+    PRAGMA cache_size = -2000;
+    PRAGMA mmap_size = 0;
+    PRAGMA journal_size_limit = 4194304;
     CREATE TABLE IF NOT EXISTS subbots (id TEXT PRIMARY KEY);
     CREATE TABLE IF NOT EXISTS kv (
         id TEXT NOT NULL,
@@ -24,17 +26,6 @@ db.exec(`
         PRIMARY KEY (id, key)
     ) WITHOUT ROWID;
 `);
-
-const sGet = db.prepare('SELECT value FROM kv WHERE id = ? AND key = ?');
-const sPut = db.prepare('INSERT INTO kv (id, key, value) VALUES (?, ?, ?) ON CONFLICT(id, key) DO UPDATE SET value = excluded.value');
-const sDel = db.prepare('DELETE FROM kv WHERE id = ? AND key = ?');
-const sKeys = db.prepare('SELECT key FROM kv WHERE id = ?');
-const sCount = db.prepare('SELECT COUNT(*) AS total FROM kv WHERE id = ?');
-const sClear = db.prepare('DELETE FROM kv WHERE id = ?');
-const sDelExceptCreds = db.prepare("DELETE FROM kv WHERE id = ? AND key <> 'creds'");
-const sAddId = db.prepare('INSERT OR IGNORE INTO subbots (id) VALUES (?)');
-const sDelId = db.prepare('DELETE FROM subbots WHERE id = ?');
-const sIds = db.prepare('SELECT id FROM subbots');
 
 const PERSISTED_KEY_TYPES = new Set([
     'session',
@@ -47,49 +38,41 @@ const PERSISTED_KEY_TYPES = new Set([
     'tctoken'
 ]);
 
-const KNOWN_KEY_TYPES = [
-    'app-state-sync-version',
-    'app-state-sync-key',
-    'sender-key-memory',
-    'identity-key',
-    'sender-key',
-    'pre-key',
-    'session',
-    'tctoken'
-];
+const KEEP_PATTERNS = [...PERSISTED_KEY_TYPES].map((t) => `${t}-%`);
+const KEEP_CLAUSE = KEEP_PATTERNS.map(() => 'key LIKE ?').join(' OR ');
 
-function getKeyType(key) {
-    for (const t of KNOWN_KEY_TYPES) {
-        if (key.startsWith(`${t}-`)) return t;
-    }
-    return null;
-}
+const sGet = db.prepare('SELECT value FROM kv WHERE id = ? AND key = ?');
+const sPut = db.prepare('INSERT INTO kv (id, key, value) VALUES (?, ?, ?) ON CONFLICT(id, key) DO UPDATE SET value = excluded.value');
+const sDel = db.prepare('DELETE FROM kv WHERE id = ? AND key = ?');
+const sCount = db.prepare('SELECT COUNT(*) AS total FROM kv WHERE id = ?');
+const sClear = db.prepare('DELETE FROM kv WHERE id = ?');
+const sDelExceptCreds = db.prepare("DELETE FROM kv WHERE id = ? AND key <> 'creds'");
+const sPurgeGarbage = db.prepare(`DELETE FROM kv WHERE id = ? AND key <> 'creds' AND NOT (${KEEP_CLAUSE})`);
+const sAddId = db.prepare('INSERT OR IGNORE INTO subbots (id) VALUES (?)');
+const sDelId = db.prepare('DELETE FROM subbots WHERE id = ?');
+const sIds = db.prepare('SELECT id FROM subbots');
 
-function shouldKeepKey(key) {
-    if (key === 'creds') return true;
-    const type = getKeyType(key);
-    return !!type && PERSISTED_KEY_TYPES.has(type);
-}
+const CREDS_DEBOUNCE_MS = 500;
+const pendingCreds = new Map();
+let closed = false;
 
-function encode(value) {
-    return v8.serialize(value);
-}
+const encode = (value) => v8.serialize(value);
 
-function decode(raw) {
+const decode = (raw) => {
     if (raw === undefined || raw === null) return undefined;
     try {
         return v8.deserialize(raw);
     } catch (_) {
         return undefined;
     }
-}
+};
 
-function readValue(id, key) {
+const readValue = (id, key) => {
     const row = sGet.get(id, key);
     return row ? decode(row.value) : undefined;
-}
+};
 
-function transaction(fn) {
+const transaction = (fn) => {
     db.exec('BEGIN');
     try {
         fn();
@@ -98,21 +81,72 @@ function transaction(fn) {
         try { db.exec('ROLLBACK'); } catch (_) {}
         throw e;
     }
+};
+
+const flushCreds = (id) => {
+    const entry = pendingCreds.get(id);
+    if (!entry) return;
+    clearTimeout(entry.timer);
+    pendingCreds.delete(id);
+    if (closed) return;
+    try { sPut.run(id, 'creds', encode(entry.creds)); } catch (_) {}
+};
+
+const scheduleCreds = (id, creds) => {
+    const entry = pendingCreds.get(id);
+    if (entry) {
+        entry.creds = creds;
+        return;
+    }
+    const timer = setTimeout(() => flushCreds(id), CREDS_DEBOUNCE_MS);
+    timer.unref?.();
+    pendingCreds.set(id, { timer, creds });
+};
+
+const dropCreds = (id) => {
+    const entry = pendingCreds.get(id);
+    if (!entry) return;
+    clearTimeout(entry.timer);
+    pendingCreds.delete(id);
+};
+
+const flushAllCreds = () => {
+    for (const id of [...pendingCreds.keys()]) flushCreds(id);
+};
+
+const unregisterSubBotId = (id) => {
+    try { sDelId.run(String(id)); } catch (_) {}
+};
+
+export function createKeyCache(max = 256) {
+    const store = new Map();
+    return {
+        get: (key) => {
+            const value = store.get(key);
+            if (value === undefined) return undefined;
+            store.delete(key);
+            store.set(key, value);
+            return value;
+        },
+        set: (key, value) => {
+            if (store.has(key)) store.delete(key);
+            else if (store.size >= max) store.delete(store.keys().next().value);
+            store.set(key, value);
+        },
+        del: (key) => { store.delete(key); },
+        flushAll: () => { store.clear(); }
+    };
+}
+
+export function clearSessionData(id) {
+    const sid = String(id);
+    dropCreds(sid);
+    try { sClear.run(sid); } catch (_) {}
+    unregisterSubBotId(sid);
 }
 
 export function purgeSessionGarbage(id) {
-    id = String(id);
-    const toRemove = [];
-    for (const row of sKeys.all(id)) {
-        const k = String(row.key);
-        if (k === 'creds') continue;
-        if (!shouldKeepKey(k)) toRemove.push(k);
-    }
-    if (!toRemove.length) return 0;
-    transaction(() => {
-        for (const k of toRemove) sDel.run(id, k);
-    });
-    return toRemove.length;
+    return Number(sPurgeGarbage.run(String(id), ...KEEP_PATTERNS).changes);
 }
 
 export function purgeAllSessionsGarbage() {
@@ -128,6 +162,7 @@ export function purgeAllSessionsGarbage() {
 }
 
 export function purgeAllExceptCreds(id) {
+    flushCreds(String(id));
     return Number(sDelExceptCreds.run(String(id)).changes);
 }
 
@@ -147,28 +182,26 @@ export function startAutoPurge(intervalMs = 3 * 60 * 60 * 1000) {
     const timer = setInterval(() => {
         try {
             const result = purgeAllSessionsGarbage();
-            console.log('Limpieza SQLite DB:', result);
+            let total = 0;
+            for (const value of Object.values(result)) if (typeof value === 'number') total += value;
+            db.exec('PRAGMA wal_checkpoint(PASSIVE)');
+            console.log(`Limpieza SQLite DB: ${total} registros en ${Object.keys(result).length} sesiones`);
         } catch (e) {
             console.error('Error en limpieza DB:', e.message);
         }
     }, intervalMs);
+    timer.unref?.();
     return () => clearInterval(timer);
 }
 
 export function registerSubBotId(id) {
-    try {
-        sAddId.run(String(id));
-    } catch (_) {}
-}
-
-function unregisterSubBotId(id) {
-    try {
-        sDelId.run(String(id));
-    } catch (_) {}
+    try { sAddId.run(String(id)); } catch (_) {}
 }
 
 export default function useLMDBAuthState(subbotId) {
     const sid = String(subbotId);
+
+    flushCreds(sid);
 
     let creds = readValue(sid, 'creds');
     if (!creds) {
@@ -210,22 +243,15 @@ export default function useLMDBAuthState(subbotId) {
 
     return {
         state: { creds, keys },
-        saveCreds: () => {
-            sPut.run(sid, 'creds', encode(creds));
-        },
-        clearSession: () => {
-            try {
-                sClear.run(sid);
-            } catch (_) {}
-            unregisterSubBotId(sid);
-        }
+        saveCreds: () => { scheduleCreds(sid, creds); },
+        clearSession: () => { clearSessionData(sid); }
     };
 }
 
 export const lmdbStore = {
     getDBs: () => {
         try {
-            return sIds.all().map(r => String(r.id));
+            return sIds.all().map((r) => String(r.id));
         } catch (_) {
             return [];
         }
@@ -233,6 +259,7 @@ export const lmdbStore = {
 };
 
 export function getLMDBDetails() {
+    flushAllCreds();
     const records = [];
     for (const id of lmdbStore.getDBs()) {
         try {
@@ -250,11 +277,11 @@ export function getLMDBDetails() {
 }
 
 export async function closeLMDB() {
+    if (closed) return;
+    flushAllCreds();
+    closed = true;
     try {
         db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
         db.close();
     } catch (_) {}
 }
-
-process.on('SIGINT', async () => { await closeLMDB(); process.exit(0); });
-process.on('SIGTERM', async () => { await closeLMDB(); process.exit(0); });

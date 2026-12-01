@@ -21,7 +21,7 @@ export const linkCommand = {
 
                     let shortLink;
                     try {
-                        const { data } = await axios.post('https://dix.lat/v1/short?', {
+                        const { data } = await axios.post('https://dixhub.one/v1/short?', {
                             url: mainLink
                         }, {
                             headers: { 'Content-Type': 'application/json' }

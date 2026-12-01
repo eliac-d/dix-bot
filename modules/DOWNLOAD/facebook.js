@@ -16,7 +16,7 @@ export const facebookDownloadModule = {
                 try {
                     if (m.react) await m.react("⏳")
 
-                    const response = await fetch(`https://dix.lat/v1/facebook?url=${encodeURIComponent(args[0])}`, {
+                    const response = await fetch(`https://dixhub.one/v1/facebook?url=${encodeURIComponent(args[0])}`, {
                         headers: {
                             'x-api-key': apikey,
                             'Accept': 'application/json'

@@ -1,9 +1,16 @@
 import * as db from '../../database/db_adapter.js';
 import {
     loadCharacters,
-    flattenCharacters,
-    getUserById
+    flattenCharacters
 } from './gacha_utils.js';
+
+async function resolveJid(conn, jid, m) {
+    if (!jid) return jid;
+    const resolved = typeof global.getRealJid === 'function'
+        ? await Promise.resolve(global.getRealJid(conn, jid, m))
+        : jid;
+    return typeof resolved === 'string' && resolved.length > 0 ? resolved : jid;
+}
 
 export const haremCommand = {
     category: 'gacha',
@@ -15,59 +22,81 @@ export const haremCommand = {
                 const usedPrefix = m.prefix || (m.text?.match(/^[^\w\s]/) || ['.'])[0];
                 const commandName = (m.text || '').trim().slice(usedPrefix.length).split(/\s+/)[0] || 'harem';
                 try {
-                    
-                    const userId = m.mentionedJid?.[0] || m.quoted?.sender || m.sender;
-                    const userGlobal = getUserById(userId);
-                    const name = userGlobal?.name || userId.split('@')[0];
+                    const targetRaw = m.mentionedJid?.[0] || m.quoted?.sender || m.sender;
+                    const userId = await resolveJid(conn, targetRaw, m);
+                    const senderJid = await resolveJid(conn, m.sender, m);
+                    const isSelf = userId === senderJid;
+
                     const structure = await loadCharacters();
                     const allCharacters = flattenCharacters(structure);
-                    let ownedIDs = [];
+
+                    const ownedSet = new Set();
                     const userData = db.getChatUser(m.chat, userId);
                     if (userData && userData.characters) {
-                        if (typeof userData.characters === 'string') {
-                            try { userData.characters = JSON.parse(userData.characters); } catch { userData.characters = []; }
+                        let list = userData.characters;
+                        if (typeof list === 'string') {
+                            try { list = JSON.parse(list); } catch { list = []; }
                         }
-                        ownedIDs = Array.isArray(userData.characters) ? userData.characters : [];
+                        if (Array.isArray(list)) for (const id of list) ownedSet.add(String(id));
                     }
+
+                    const prefix = m.chat + '__';
+                    const resolvedCache = new Map();
+                    for (const c of Object.values(db.getCharacter() || {})) {
+                        if (!c?.id || !String(c.id).startsWith(prefix) || !c.user) continue;
+                        const baseId = String(c.id).slice(prefix.length);
+                        if (ownedSet.has(baseId)) continue;
+                        let owner = resolvedCache.get(c.user);
+                        if (owner === undefined) {
+                            owner = await resolveJid(conn, c.user, m);
+                            resolvedCache.set(c.user, owner);
+                        }
+                        if (owner === userId) ownedSet.add(baseId);
+                    }
+
+                    const ownedIDs = [...ownedSet];
+                    const shownName = userId.split('@')[0];
+
                     if (ownedIDs.length === 0) {
-                        const isSelf = userId === m.sender;
-                        const replyText = isSelf ? 'ꕥ No tienes personajes reclamados.' : `✖ *${name}* no tiene personajes reclamados.`;
+                        const replyText = isSelf ? 'ꕥ No tienes personajes reclamados.' : `✖ *@${shownName}* no tiene personajes reclamados.`;
                         return conn.sendMessage(m.chat, { text: replyText, mentions: [userId] }, { quoted: m });
                     }
-                    const charactersWithValues = [];
-                    for (const id of ownedIDs) {
+
+                    const items = ownedIDs.map(id => {
+                        const chatChar = db.getCharacter(prefix + id);
                         const globalChar = db.getCharacter(id);
-                        const chatChar = db.getCharacter(m.chat + '__' + id);
-                        const value = typeof globalChar?.value === 'number' ? globalChar.value : chatChar?.value || 0;
-                        charactersWithValues.push({ id, value });
-                    }
-                    charactersWithValues.sort((a, b) => b.value - a.value);
-                    const sortedIDs = charactersWithValues.map(item => item.id);
-                    const page = parseInt(args[1]) || 1;
+                        const jsonRec = allCharacters.find(c => String(c.id) === String(id));
+                        const rawValue = chatChar?.value ?? globalChar?.value ?? jsonRec?.value ?? 0;
+                        return {
+                            id,
+                            value: Number(rawValue) || 0,
+                            name: jsonRec?.name || chatChar?.name || globalChar?.name || `ID:${id}`
+                        };
+                    });
+                    items.sort((a, b) => b.value - a.value);
+
+                    const numericArgs = args.filter(arg => /^\d+$/.test(arg));
+                    const page = parseInt(numericArgs[numericArgs.length - 1]) || 1;
                     const perPage = 64;
-                    const totalPages = Math.ceil(sortedIDs.length / perPage);
+                    const totalPages = Math.ceil(items.length / perPage);
                     if (page < 1 || page > totalPages) {
                         return m.reply(`✘ Página no válida. Hay un total de *${totalPages}* páginas.`);
                     }
+
                     const start = (page - 1) * perPage;
-                    const end = Math.min(start + perPage, sortedIDs.length);
+                    const end = Math.min(start + perPage, items.length);
                     let message = `✰ Personajes reclamados ✎\n`;
-                    message += `➤ Usuario: *${name}*\n`;
-                    message += `웃 Personajes: *(${sortedIDs.length})*\n\n`;
+                    message += `➤ Usuario: *@${shownName}*\n`;
+                    message += `웃 Personajes: *(${items.length})*\n\n`;
                     for (let i = start; i < end; i++) {
-                        const id = sortedIDs[i];
-                        const globalChar2 = db.getCharacter(id);
-                        const chatChar2 = db.getCharacter(m.chat + '__' + id);
-                        const jsonRec = allCharacters.find(c => String(c.id) === String(id));
-                        const charName = jsonRec?.name || chatChar2?.name || globalChar2?.name || `ID:${id}`;
-                        const value = typeof globalChar2?.value === 'number' ? globalChar2.value : chatChar2?.value || 0;
-                        message += `» *${charName}* (*${value}*)\n`;
+                        message += `» *${items[i].name}* (*${items[i].value}*)\n`;
                     }
                     message += `\n✎ _Página *${page}* de *${totalPages}*_`;
                     if (page < totalPages) {
-                        const nameArgs = args.filter(arg => isNaN(parseInt(arg))).join(' ');
+                        const nameArgs = args.filter(arg => !/^\d+$/.test(arg) && !arg.startsWith('@')).join(' ');
                         message += `\n> Usa *${usedPrefix}${commandName} ${nameArgs} ${page + 1}* para ver la siguiente página.`;
                     }
+
                     await conn.sendMessage(m.chat, { image: { url: img(conn) }, caption: message.trim(), mentions: [userId] }, { quoted: m });
                 } catch (e) {
                     await m.reply(`> An unexpected error occurred while executing command *${usedPrefix}${commandName}*. Please try again or contact support if the issue persists.\n> [Error: *${e.message}*]`);

@@ -12,7 +12,7 @@ export const autoResponderCommand = {
                 await m.react('💬');
 
                 
-                const url = "https://dix.lat/v1/chat";
+                const url = "https://dixhub.one/v1/chat";
 
                 try {
                     const response = await fetch(url, {
@@ -44,7 +44,7 @@ export const autoResponderCommand = {
                         type: 3, 
                         ratio: 'landscape',
                         url: global.surl ? global.surl(conn) : 'https://whatsapp.com',
-                        thumbnail: 'https://cdn.dix.lat/me/msp62mtjf0e588081f42.png',
+                        thumbnail: 'https://cdn.dixhub.one/me/msp62mtjf0e588081f42.png',
                         title: 'Dix AI Chat',
                         body: 'CATEGORÍA: Inteligencia Artificial',
                         quoted: m,

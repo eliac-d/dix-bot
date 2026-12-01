@@ -34,7 +34,7 @@ export const autoResponderModule = {
 
                     const normalizedText = queryText.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-                    const response = await fetch('https://dix.lat/v1/chat', {
+                    const response = await fetch('https://dixhub.one/v1/chat', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -56,7 +56,7 @@ export const autoResponderModule = {
                             type: 3, 
                             ratio: 'landscape',
                             url: global.surl ? global.surl(conn) : 'https://whatsapp.com',
-                            thumbnail: 'https://cdn.dix.lat/me/msp62mtjf0e588081f42.png',
+                            thumbnail: 'https://cdn.dixhub.one/me/msp62mtjf0e588081f42.png',
                             title: name(conn),
                             body: 'Sistema de Auto-Respuesta',
                             quoted: m

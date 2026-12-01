@@ -7,7 +7,7 @@ export const shortCommand = {
             name: 'short',
             alias: ['acortar', 'short', 'corta'],
             run: async (m, { text }) => {
-                const api = 'https://dix.lat/short';
+                const api = 'https://dixhub.one/short';
 
                 if (!text) return m.reply('> ✎ ɪɴғᴏ: ɪɴɢʀᴇsᴀ ᴇʟ ᴇɴʟᴀᴄᴇ.');
 
@@ -30,7 +30,7 @@ export const shortCommand = {
                         let txt = `> 🔗 *ᴇɴʟᴀᴄᴇ ᴀᴄᴏʀᴛᴀᴅᴏ*\n\n`;
                         txt += `> ✧ *ᴏʀɪɢɪɴᴀʟ:* ${text}\n`;
                         txt += `> ✧ *ᴄᴏʀᴛᴏ:* ${shortUrl}\n`;
-                        txt += `> ☁️ *ɪɴғᴏ:* Developed by dix.lat.`;
+                        txt += `> ☁️ *ɪɴғᴏ:* Developed by dixhub.one.`;
 
                         await m.reply(txt);
                         await m.react('✅');

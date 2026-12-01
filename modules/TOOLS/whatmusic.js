@@ -8,7 +8,7 @@ async function identifySong(buffer, filename = 'audio.mp3', mimetype = 'audio/mp
   const form = new FormData();
   form.append('file', buffer, { filename, contentType: mimetype });
 
-  const res = await fetch('https://dix.lat/v1/shazam', {
+  const res = await fetch('https://dixhub.one/v1/shazam', {
     method: 'POST',
     headers: {
       'x-api-key': DIX_API_KEY,
@@ -96,7 +96,7 @@ export const whatmusicCommand = {
                         type: 3, 
                         ratio: 'landscape',
                         url: global.surl() ? global.surl(conn) : 'https://whatsapp.com',
-                        thumbnail: 'https://cdn.dix.lat/me/4yvn_20261102-r2x1-i6y1-6d7e.jpg',
+                        thumbnail: 'https://cdn.dixhub.one/me/4yvn_20261102-r2x1-i6y1-6d7e.jpg',
                         title: '¿Whatmusic?',
                         quoted: m,
                         

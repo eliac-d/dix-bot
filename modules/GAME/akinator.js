@@ -1,4 +1,4 @@
-const API_URL = 'https://dix.lat/v1/akinator';
+const API_URL = 'https://dixhub.one/v1/akinator';
 const API_KEY = apikey;
 const MAX_IDLE = 15 * 60 * 1000;
 const LANGUAGE = 'es';

@@ -30,7 +30,7 @@ export const hdCommand = {
 
                     await conn.sendMessage(m.chat, {
                         image: enhancedBuffer,
-                        caption: `❯❯ 𝗦𝗬𝗦𝗧𝗘𝗠 𝗔𝗨𝗧𝗢𝗠𝗔𝗧𝗜𝗢𝗡\n\n❖ 𝗘𝗦𝗧𝗔𝗧𝗨𝗦: Optimizada\n❖ 𝗔𝗣𝗜: dix.lat/v1/hd`
+                        caption: `❯❯ 𝗦𝗬𝗦𝗧𝗘𝗠 𝗔𝗨𝗧𝗢𝗠𝗔𝗧𝗜𝗢𝗡\n\n❖ 𝗘𝗦𝗧𝗔𝗧𝗨𝗦: Optimizada\n❖ 𝗔𝗣𝗜: dixhub.one/v1/hd`
                     }, { quoted: m });
 
                     await m.react('✅');
@@ -54,7 +54,7 @@ async function enhanceImage(buffer, mimetype = 'image/jpeg') {
         contentType: mimetype
     });
 
-    const res = await fetch('https://dix.lat/v1/hd', {
+    const res = await fetch('https://dixhub.one/v1/hd', {
         method: 'POST',
         headers: {
             'x-api-key': DIX_API_KEY,

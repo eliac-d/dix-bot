@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const NOVA_ENDPOINT = 'https://dix.lat/v1/nova';
+const NOVA_ENDPOINT = 'https://dixhub.one/v1/nova';
 const NOVA_APIKEY = apikey; 
 
 const memoryStore = new Map();
@@ -106,7 +106,7 @@ export const novaCommand = {
                         type: 3,
                         ratio: 'landscape',
                         url: global.surl ? global.surl(conn) : 'https://whatsapp.com',
-                        thumbnail: 'https://cdn.dix.lat/me/d22cc191-db42-42d0-9560-f7a1efa730a1.jpg',
+                        thumbnail: 'https://cdn.dixhub.one/me/d22cc191-db42-42d0-9560-f7a1efa730a1.jpg',
                         title: 'NOVA AI',
                         body: 'CATEGORÍA: Inteligencia Artificial',
                         quoted: m,

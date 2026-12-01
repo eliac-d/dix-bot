@@ -50,14 +50,13 @@ export const botControl = {
         bot: {
             name: 'bot',
             alias: ['onchat'],
-            admin: false,
+            admin: true,
             rowner: false,
-            isPrem: true,
             self: true,
             run: async (m, { conn, args, usedPrefix, command, isROwner, isAdmin }) => {
                 try {
                     if (!m.isGroup) return m.reply("『 ℹ️ 』 Función limitada a terminales de grupo.");
-                    if (!isAdmin && !isROwner) return global.dfail('admin', m, conn);
+                   
                     if (!global.Chat) return;
 
                     let chat = await global.Chat.findOne({ id: m.chat });

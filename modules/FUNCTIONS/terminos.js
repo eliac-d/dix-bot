@@ -7,7 +7,7 @@ export const terminos = {
             run: async (m, { conn }) => {
                 try {
                     let mensaje = `📋 *TÉRMINOS, CONDICIONES Y POLÍTICA DE PRIVACIDAD*
-*Sistema de Automatización: ᯓᴋᴀᴛsᴜᴋɪ ᴍᴅ ➫*
+*Sistema de Automatización: ᯓ${name(conn)} ➫*
 
 » *Resumen rápido:* No leemos tus chats privados, tus datos están seguros, no vendemos tu información y el 100% de nuestra infraestructura es propia. Al usar el bot o un Subbot, aceptas los riesgos de usar automatización en WhatsApp.
 

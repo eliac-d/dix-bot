@@ -34,7 +34,7 @@ export const chatgptCommand = {
                         chatId: m.chat
                     };
 
-                    const response = await fetch("https://dix.lat/v1/gemini", {
+                    const response = await fetch("https://dixhub.one/v1/gemini", {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json",
@@ -56,7 +56,7 @@ export const chatgptCommand = {
                     }
 
                     const mensajeFormateado = formatToWhatsApp(respuestaRaw);
-                    const thumbnail = 'https://cdn.dix.lat/me/540c616d-4648-4f54-99ab-10fe38e54b1b.png';
+                    const thumbnail = 'https://cdn.dixhub.one/me/540c616d-4648-4f54-99ab-10fe38e54b1b.png';
                     const channelInfo = global.channelInfo || {};
 
                     await m.react('✅');

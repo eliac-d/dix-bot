@@ -35,7 +35,7 @@ export const ecoGptModule = {
             ...(session.client_session_id && { client_session_id: session.client_session_id })
           };
 
-          const { data: res } = await axios.post('https://dix.lat/v1/ecogpt', payload, {
+          const { data: res } = await axios.post('https://dixhub.one/v1/ecogpt', payload, {
             headers: {
               'x-api-key': apikey,
               'Content-Type': 'application/json'

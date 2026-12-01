@@ -68,7 +68,7 @@ export function printBanner() {
     LOGO.forEach((line, i) => lines.push(center(line, w, GRADIENT[i].bold)));
     lines.push(center('S Y S T E M', w, c.dim));
     lines.push(c.dim('─'.repeat(w)));
-    lines.push(center('dix.lat', w, c.cyan));
+    lines.push(center('dixhub.one', w, c.cyan));
     lines.push('');
     stdout.write(lines.join('\n') + '\n');
 }

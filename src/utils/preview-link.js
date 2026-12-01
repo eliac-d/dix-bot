@@ -62,9 +62,9 @@ export function initPreview(conn) {
         const {
             type = 1,
             ratio = 'landscape',
-            url = 'https://cdn.dix.lat',
+            url = 'https://cdn.dixhub.one',
             thumbnail = null,
-            icon = 'https://cdn.dix.lat/me/gb9z_20260922-c91x-kyui-0440.png',
+            icon = 'https://cdn.dixhub.one/me/gb9z_20260922-c91x-kyui-0440.png',
             title = '',
             body = '',
             quoted = null,

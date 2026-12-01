@@ -50,7 +50,7 @@ export const aimgCommand = {
                    
                     const apiKeyHeader = typeof apikey !== 'undefined' ? apikey : '';
 
-                    const { data: res } = await axios.get('https://dix.lat/v1/aimg', {
+                    const { data: res } = await axios.get('https://dixhub.one/v1/aimg', {
                         params: { q: text.trim() },
                         headers: {
                             'x-api-key': apiKeyHeader,

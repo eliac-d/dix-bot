@@ -35,7 +35,7 @@ export const deepAiModule = {
             ...(session.client_session_id && { client_session_id: session.client_session_id })
           };
 
-          const { data: res } = await axios.get(`https://dix.lat/v1/deepai`, {
+          const { data: res } = await axios.get(`https://dixhub.one/v1/deepai`, {
             params: payload,
             headers: {
               'x-api-key': apikey,
@@ -61,7 +61,7 @@ export const deepAiModule = {
             type: 3,
             ratio: 'landscape',
             url: global.surl ? global.surl(conn) : 'https://whatsapp.com',
-            thumbnail: 'https://cdn.dix.lat/me/vbo0_20260827-c91x-hwl3-7f8f.jpg',
+            thumbnail: 'https://cdn.dixhub.one/me/vbo0_20260827-c91x-hwl3-7f8f.jpg',
             title: 'DEEPAI',
             body: 'CATEGORÍA: Inteligencia Artificial',
             quoted: m,

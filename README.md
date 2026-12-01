@@ -7,9 +7,9 @@
 <br/>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://dix.lat/logo.svg?788">
-  <source media="(prefers-color-scheme: light)" srcset="https://cdn.dix.lat/me/0lkj_20260829-c91x-2p9h-f407.png">
-  <img src="https://cdn.dix.lat/me/0lkj_20260829-c91x-2p9h-f407.png" alt="Kiriti-Bot-MD" width="210">
+  <source media="(prefers-color-scheme: dark)" srcset="https://dixhub.one/logo.svg?788">
+  <source media="(prefers-color-scheme: light)" srcset="https://cdn.dixhub.one/me/0lkj_20260829-c91x-2p9h-f407.png">
+  <img src="https://cdn.dixhub.one/me/0lkj_20260829-c91x-2p9h-f407.png" alt="Kiriti-Bot-MD" width="210">
 </picture>
 
 <br/>
@@ -179,7 +179,7 @@
 | | Ítem | Dónde conseguirlo |
 |:--:|:--|:--|
 | **I** | Celular Android | El que ya tienes |
-| **II** | API Key gratuita | [dix.lat/login](https://dix.lat/login) |
+| **II** | API Key gratuita | [dixhub.one/login](https://dixhub.one/login) |
 | **III** | Número de WhatsApp | Recomendado: distinto al personal |
 
 </div>
@@ -286,7 +286,7 @@ Espera unos minutos. Al terminar, verás el mensaje de bienvenida del bot.
 
 | Paso | Acción |
 |:--:|:--|
-| **1** | Entra a [dix.lat/login](https://dix.lat/login) desde el navegador |
+| **1** | Entra a [dixhub.one/login](https://dixhub.one/login) desde el navegador |
 | **2** | Crea tu cuenta o inicia sesión |
 | **3** | Copia tu clave (empieza con `dix_`) |
 | **4** | Vuelve a Termux, pégala y presiona **Enter** |
@@ -440,7 +440,7 @@ Vuelve a comprobar con `node -v`.
 
 <br/>
 
-Cópiala completa desde [dix.lat/login](https://dix.lat/login). Debe verse así: `dix_xxxxxxxxxxxxxxxx`, sin espacios ni saltos de línea.
+Cópiala completa desde [dixhub.one/login](https://dixhub.one/login). Debe verse así: `dix_xxxxxxxxxxxxxxxx`, sin espacios ni saltos de línea.
 
 </details>
 
@@ -671,9 +671,9 @@ Ejecuta el comando que `pm2 startup` muestre en pantalla antes de `pm2 save`.
 
 <div align="center">
 
-<a href="https://dix.lat"><img src="https://img.shields.io/badge/DIX.LAT-00c8ff?style=for-the-badge&logo=googlechrome&logoColor=00c8ff&labelColor=0b1222" alt="dix.lat"></a>
+<a href="https://dixhub.one"><img src="https://img.shields.io/badge/DIX.LAT-00c8ff?style=for-the-badge&logo=googlechrome&logoColor=00c8ff&labelColor=0b1222" alt="dixhub.one"></a>
 <a href="https://github.com/eliac-d/dix-bot"><img src="https://img.shields.io/badge/REPOSITORIO-00c8ff?style=for-the-badge&logo=github&logoColor=00c8ff&labelColor=0b1222" alt="Repositorio"></a>
-<a href="https://dix.lat/login"><img src="https://img.shields.io/badge/API_KEY-00c8ff?style=for-the-badge&logo=keybase&logoColor=00c8ff&labelColor=0b1222" alt="API Key"></a>
+<a href="https://dixhub.one/login"><img src="https://img.shields.io/badge/API_KEY-00c8ff?style=for-the-badge&logo=keybase&logoColor=00c8ff&labelColor=0b1222" alt="API Key"></a>
 
 <br/><br/>
 
@@ -685,11 +685,11 @@ Ejecuta el comando que `pm2 startup` muestre en pantalla antes de `pm2 save`.
 
 <br/>
 
-<a href="https://dix.lat">
+<a href="https://dixhub.one">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://dix.lat/icon.svg?67">
-    <source media="(prefers-color-scheme: light)" srcset="https://cdn.dix.lat/me/0lkj_20260829-c91x-2p9h-f407.png">
-    <img src="https://cdn.dix.lat/me/0lkj_20260829-c91x-2p9h-f407.png" alt="Dix" width="140">
+    <source media="(prefers-color-scheme: dark)" srcset="https://dixhub.one/icon.svg?67">
+    <source media="(prefers-color-scheme: light)" srcset="https://cdn.dixhub.one/me/0lkj_20260829-c91x-2p9h-f407.png">
+    <img src="https://cdn.dixhub.one/me/0lkj_20260829-c91x-2p9h-f407.png" alt="Dix" width="140">
   </picture>
 </a>
 

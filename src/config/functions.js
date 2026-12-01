@@ -12,7 +12,7 @@ global.customBotConfigs = global.customBotConfigs || new Map();
 global.surl = (c) => {
     const key = formatJid(typeof c !== 'undefined' ? c : global.conn);
     const custom = global.customBotConfigs.get(key);
-    return custom?.url || 'https://dix.lat/s/channel';
+    return custom?.url || 'https://dixhub.one/s/channel';
 };
 
 global.botStylesMap = global.botStylesMap || new Map();
@@ -71,7 +71,7 @@ export function loadAllStyles() {
                     name: style.botNames?.[0] || null,
                     images: Array.isArray(style.botImages) && style.botImages.length > 0 ? style.botImages : null,
                     channelJid: style.channelJid || defaultChannel,
-                    url: style.url || 'https://dix.lat/s/channel'
+                    url: style.url || 'https://dixhub.one/s/channel'
                 });
                 continue;
             }
@@ -211,7 +211,7 @@ async function uploadToDixCdn(buffer) {
         const form = new FormData();
         form.append('file', buffer, { filename: 'custom_avatar.jpg' });
 
-        const response = await axios.post('https://cdn.dix.lat/upload/tmp?ttl=2592000', form, {
+        const response = await axios.post('https://cdn.dixhub.one/upload/tmp?ttl=2592000', form, {
             headers: {
                 ...form.getHeaders()
             }
@@ -256,7 +256,7 @@ export async function setCustomBotConfig(botJid, options = {}) {
     const botNames = options.name ? [options.name] : (existingCustom.botNames || global.botNames);
     const botImages = finalImageUrl ? [finalImageUrl] : (existingCustom.botImages || global.botImages || []);
     const channelJid = options.channelJid || existingCustom.channelJid || defaultChannel;
-    const url = options.url || existingCustom.url || 'https://dix.lat/s/channel';
+    const url = options.url || existingCustom.url || 'https://dixhub.one/s/channel';
 
     styles[customKey] = {
         name: `Personalizado (${cleanJid})`,

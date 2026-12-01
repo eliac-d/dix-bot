@@ -5,7 +5,7 @@ export const DAILY_LIMIT_MESSAGE =
 
 *♛ Propietario o desarrollador de esta instancia:*
 Actualiza el límite desde el panel web:
-https://dix.lat/p#tienda
+https://dixhub.one/p#tienda
 
 *웃 Usuario:*
 * ✎ Esta acción solo puede realizarla el dueño de la instancia. Avisa al administrador del bot o intenta de nuevo más tarde, ya que el límite se restablece automáticamente.`;

@@ -1,5 +1,17 @@
-import { jidDecode } from '@whiskeysockets/baileys'
-import { getRealJid } from '../../../core/identifier.js'
+import {
+  resolveProfile,
+  ensureProfile,
+  senderSources,
+  targetSourcesFrom,
+  isMarried,
+  marriedTo,
+  overlap,
+  isBotId,
+  describe,
+  labelFromIds,
+  mentionList,
+  dropGames
+} from './marriage-ids.js'
 
 export const marryCommand = {
     category: 'social',
@@ -7,65 +19,75 @@ export const marryCommand = {
         matrimonio: {
             name: 'matrimonio',
             alias: ['marry', 'casar'],
-            run: async (m, { conn, text, command, user, usedPrefix }) => {
+            run: async (m, { conn, text, usedPrefix }) => {
                 global.weddingGames = global.weddingGames || {}
+                const prefix = usedPrefix || '.'
 
-                const emisorJid = m.sender
-                const llaveChat = m.chat
-
-                const dbUser = await global.User.findOne({ id: emisorJid })
-                if (!dbUser) {
-                    return m.reply('*♛ ERROR ✧*\n\n╰❒ Perfil no cargado. Escribe algo más para registrarte.')
+                const emisor = await ensureProfile(await resolveProfile(conn, senderSources(m)))
+                if (!emisor) {
+                    return m.reply('*♛ ERROR ✧*\n\n╰❒ No se pudo cargar tu perfil. Intenta de nuevo.')
                 }
 
-                const estadoCivilEmisor = dbUser.marry
-                if (estadoCivilEmisor && estadoCivilEmisor !== "") {
+                if (isMarried(emisor)) {
+                    const pareja = await describe(conn, marriedTo(emisor))
                     return conn.sendMessage(m.chat, {
-                        text: `*♛ AVISO ✧*\n\n╰❒ Ya estás casado con @${estadoCivilEmisor.split('@')[0]}.`,
-                        contextInfo: { mentionedJid: [estadoCivilEmisor] }
+                        text: `*♛ AVISO ✧*\n\n╰❒ Ya estás casado con ${pareja.label}.`,
+                        contextInfo: { mentionedJid: pareja.ids }
                     }, { quoted: m })
                 }
 
-                let inputJid
-                if (m.mentionedJid && m.mentionedJid[0]) {
-                    inputJid = m.mentionedJid[0]
-                } else if (m.quoted) {
-                    inputJid = m.quoted.sender
-                } else if (text) {
-                    const num = text.replace(/[^0-9]/g, '')
-                    if (num.length >= 10) inputJid = num + '@s.whatsapp.net'
+                const targetSources = targetSourcesFrom(m, text)
+                const objetivoBase = targetSources.length ? await resolveProfile(conn, targetSources) : null
+
+                if (!objetivoBase || !objetivoBase.ids.length || overlap(objetivoBase.ids, emisor.ids)) {
+                    return m.reply('*♛ ERROR ✧*\n\n╰❒ Menciona a la persona con la que te quieres casar.')
                 }
 
-                if (!inputJid || inputJid === m.sender) {
-                    return m.reply(`*♛ ERROR ✧*\n\n╰❒ Menciona a la persona con la que te quieres casar.`)
+                if (isBotId(conn, objetivoBase.ids)) {
+                    return m.reply('*♛ ERROR ✧*\n\n╰❒ No puedes casarte con el bot.')
                 }
 
-                const objetivoJid = await getRealJid(conn, inputJid, m)
-                const objetivoData = await global.User.findOne({ id: objetivoJid })
+                const objetivo = await ensureProfile(objetivoBase)
+                if (!objetivo) {
+                    return m.reply('*♛ ERROR ✧*\n\n╰❒ No se pudo registrar a ese usuario. Intenta de nuevo.')
+                }
 
-                if (!objetivoData) return m.reply('*♛ ERROR ✧*\n\n╰❒ El usuario no está registrado en el bot.')
+                if (isMarried(objetivo)) {
+                    return m.reply('*♛ ERROR ✧*\n\n╰❒ Esa persona ya está casada.')
+                }
 
-                const estadoCivilObjetivo = objetivoData.marry
-                if (estadoCivilObjetivo && estadoCivilObjetivo !== "") return m.reply('*♛ ERROR ✧*\n\n╰❒ Esa persona ya está casada.')
+                dropGames(m.chat, objetivo.ids)
 
-                const idJuegoBoda = `${llaveChat}-${objetivoJid}`
-                if (global.weddingGames[idJuegoBoda]) clearTimeout(global.weddingGames[idJuegoBoda].timeout)
+                const key = `${m.chat}-${objetivo.id}`
+                const emisorLabel = labelFromIds(emisor.ids)
+                const objetivoLabel = labelFromIds(objetivo.ids)
+                const menciones = mentionList(emisor.ids, objetivo.ids)
 
-                global.weddingGames[idJuegoBoda] = {
+                const game = {
                     tipo: 'boda',
-                    solicitante: emisorJid,
-                    receptor: objetivoJid,
-                    timeout: setTimeout(() => {
-                        if (global.weddingGames[idJuegoBoda]) {
-                            delete global.weddingGames[idJuegoBoda]
-                            conn.sendMessage(m.chat, { text: `*♛ TIEMPO AGOTADO ✧*\n\n╰❒ La propuesta para @${objetivoJid.split('@')[0]} expiró.`, mentions: [objetivoJid] })
-                        }
-                    }, 60000)
+                    chat: m.chat,
+                    solicitante: emisor.id,
+                    solicitanteIds: emisor.ids,
+                    receptor: objetivo.id,
+                    receptorIds: objetivo.ids,
+                    timeout: null
                 }
+
+                game.timeout = setTimeout(() => {
+                    if (global.weddingGames[key] === game) {
+                        delete global.weddingGames[key]
+                        conn.sendMessage(m.chat, {
+                            text: `*♛ TIEMPO AGOTADO ✧*\n\n╰❒ La propuesta para ${objetivoLabel} expiró.`,
+                            contextInfo: { mentionedJid: objetivo.ids }
+                        }).catch(() => {})
+                    }
+                }, 60000)
+
+                global.weddingGames[key] = game
 
                 return conn.sendMessage(m.chat, {
-                    text: `*♛ PROPUESTA DE MATRIMONIO ✧*\n\n╰❒ @${emisorJid.split('@')[0]} le pide matrimonio a @${objetivoJid.split('@')[0]}.\n\n> Tienes 60 segundos.\n> Escribe *${usedPrefix}aceptar* o *${usedPrefix}rechazar*`,
-                    contextInfo: { mentionedJid: [emisorJid, objetivoJid] }
+                    text: `*♛ PROPUESTA DE MATRIMONIO ✧*\n\n╰❒ ${emisorLabel} le pide matrimonio a ${objetivoLabel}.\n\n> Tienes 60 segundos.\n> Escribe *${prefix}aceptar* o *${prefix}rechazar*`,
+                    contextInfo: { mentionedJid: menciones }
                 }, { quoted: m })
             }
         }

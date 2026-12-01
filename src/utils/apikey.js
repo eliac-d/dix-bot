@@ -4,7 +4,7 @@ import chalk from 'chalk';
 import { box, ask, spinner, log, c } from './dix-ui.js';
 
 const FILE = path.resolve(process.cwd(), 'sessions', 'apikey.json');
-const VERIFY_URL = 'https://dix.lat/v1/verify';
+const VERIFY_URL = 'https://dixhub.one/v1/verify';
 const KEY_RE = /^dix_[a-zA-Z0-9_-]{3,32}$/;
 
 function clean(value) {
@@ -55,7 +55,7 @@ function showIntro() {
         'Algunas funciones del bot, como buscar y descargar contenido, necesitan una API Key para funcionar bien.',
         '',
         { text: 'Cómo obtenerla', color: c.cyan.bold },
-        '1. Entra a https://dix.lat/login',
+        '1. Entra a https://dixhub.one/login',
         '2. Inicia sesión o crea tu cuenta',
         '3. Copia tu API Key (dix_...)',
         '4. Pégala aquí abajo y pulsa Enter'
@@ -100,6 +100,6 @@ export async function ensureApiKey() {
         }
 
         if (result === false) log.fail('Esa API Key no está registrada. Revisa que la copiaste completa.');
-        else log.warn('No se pudo conectar con dix.lat. Revisa tu internet e inténtalo de nuevo.');
+        else log.warn('No se pudo conectar con dixhub.one. Revisa tu internet e inténtalo de nuevo.');
     }
 }

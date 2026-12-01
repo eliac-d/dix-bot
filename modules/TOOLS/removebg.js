@@ -49,7 +49,7 @@ export const removebgCommand = {
                         contentType: mime
                     });
 
-                    const removeBgResponse = await fetch('https://dix.lat/v1/removebg', {
+                    const removeBgResponse = await fetch('https://dixhub.one/v1/removebg', {
                         method: 'POST',
                         body: form,
                         headers: {
@@ -70,7 +70,7 @@ export const removebgCommand = {
 
                     const resultImageUrl = removeBgResult.data.url;
                     const captionText = `🖼️ *FONDO REMOVIDO*\n\n` +
-                                        `• *Plataforma:* ${removeBgResult.platform || 'dix.lat'}\n` +
+                                        `• *Plataforma:* ${removeBgResult.platform || 'dixhub.one'}\n` +
                                         `• *Tiempo:* ${removeBgResult.meta?.executionTimeMs ?? 'N/A'} ms`;
 
                     await conn.sendMessage(

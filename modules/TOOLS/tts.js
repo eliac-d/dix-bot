@@ -27,7 +27,7 @@ export const ttsCommand = {
                     }
 
                     if (!targetText || !targetText.trim()) {
-                        const menuRes = await axios.get('https://dix.lat/v1/tts', {
+                        const menuRes = await axios.get('https://dixhub.one/v1/tts', {
                             headers: DIX_HEADERS
                         });
                         const data = menuRes.data;
@@ -65,7 +65,7 @@ export const ttsCommand = {
                         queryParams.t = randomVoice;
                     }
 
-                    const response = await axios.get('https://dix.lat/v1/tts', {
+                    const response = await axios.get('https://dixhub.one/v1/tts', {
                         params: queryParams,
                         headers: DIX_HEADERS,
                         responseType: 'arraybuffer'

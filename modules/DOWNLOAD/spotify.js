@@ -13,8 +13,8 @@ export const spotifyDownloadModule = {
                 await m.react('🕓');
 
                 const API_KEY = apikey;
-                const SEARCH_URL = 'https://dix.lat/v1/s/spotify';
-                const DOWNLOAD_URL = 'https://dix.lat/v1/d/spotify';
+                const SEARCH_URL = 'https://dixhub.one/v1/s/spotify';
+                const DOWNLOAD_URL = 'https://dixhub.one/v1/d/spotify';
 
                 try {
                     const isUrl = text.match(/^(https?:\/\/)?(www\.)?(open\.spotify\.com|spotify\.link)\/.+$/gi);

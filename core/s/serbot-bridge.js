@@ -6,13 +6,14 @@ import path from 'path';
 import chalk from 'chalk';
 import NodeCache from 'node-cache';
 import * as BaileysPkg from '@whiskeysockets/baileys';
-import { fetchLatestBaileysVersion } from '@whiskeysockets/baileys';
-import useLMDBAuthState, { lmdbStore, registerSubBotId, startAutoPurge, purgeSessionGarbage } from './auth_lmdb.js';
+import { fetchLatestWaWebVersion } from '@whiskeysockets/baileys';
+import useLMDBAuthState, { lmdbStore, registerSubBotId, startAutoPurge, clearSessionData, createKeyCache } from './auth_lmdb.js';
 import { observeEvents } from '../event/detect.js';
 import { initPreview } from '../../src/utils/preview-link.js';
 import { initButtons } from '../../src/utils/buttons.js';
 import { initGlobals } from '../../src/utils/globals.js';
 import { smsg } from '../serializer.js';
+import { handlerQueue, isLikelyCommand, withTimeout } from '../limiter.js';
 
 const {
     makeWASocket,
@@ -33,10 +34,14 @@ const lockTimers = new Map();
 const pendingPairings = new Map();
 const pairingTimeouts = new Map();
 const pairingButtonsMessages = new Map();
+const channelsDone = new Set();
 const silentLogger = pino({ level: 'silent' });
+const sharedRetryCache = new NodeCache({ stdTTL: 600, checkperiod: 300, useClones: false, maxKeys: 5000 });
 
 let mainConnRef = null;
 let messageHandlerSubbot = null;
+let versionPromise = null;
+let syncTimer = null;
 
 const loadMessageRouter = async () => {
     try {
@@ -51,8 +56,7 @@ await loadMessageRouter();
 
 startAutoPurge();
 
-const FALLBACK_VERSION = [2, 3000, 1043716065];
-let cachedVersion = FALLBACK_VERSION;
+let cachedVersion;
 let cachedVersionAt = 0;
 const VERSION_REFRESH_MS = 3600000;
 
@@ -63,24 +67,31 @@ const PAIRING_REQUEST_DELAY_MS = 4000;
 const LOCK_TIMEOUT_MS = 60000;
 const STARTUP_GUARD_MS = 3000;
 const MESSAGE_MAX_AGE_MS = 15000;
+const SUBBOT_START_DELAY_MS = Math.max(500, Number(process.env.SUBBOT_START_DELAY_MS) || 2000);
+const SYNC_DEBOUNCE_MS = 2000;
+const SUBBOT_KEY_CACHE_MAX = Math.max(128, Number(process.env.SUBBOT_KEY_CACHE_MAX) || 600);
 
 const EXPLICIT_LOGOUT_CODES = new Set([DisconnectReason.loggedOut, 401, 403]);
 const TARGET_CHANNEL = '120363406846602793@newsletter';
 
-async function syncSubBotsToRedis() {
-    try {
-        if (!global.redis) return;
-        const subbots = [];
-        for (const [id, sock] of global.conns.entries()) {
-            if (id === 'main') continue;
-            if (sock?.user?.id) {
-                const normalizedJid = jidNormalizedUser(sock.user.id);
-                subbots.push({ id, jid: normalizedJid, name: sock.user.name || 'Sub-Bot' });
+function syncSubBotsToRedis() {
+    if (syncTimer) return;
+    syncTimer = setTimeout(async () => {
+        syncTimer = null;
+        try {
+            if (!global.redis) return;
+            const subbots = [];
+            for (const [id, sock] of global.conns.entries()) {
+                if (id === 'main') continue;
+                if (sock?.user?.id) {
+                    subbots.push({ id, jid: jidNormalizedUser(sock.user.id), name: sock.user.name || 'Sub-Bot' });
+                }
             }
-        }
-        await global.redis.set('subbots:count', subbots.length);
-        await global.redis.set('subbots:list', JSON.stringify(subbots));
-    } catch (_) {}
+            await global.redis.set('subbots:count', subbots.length);
+            await global.redis.set('subbots:list', JSON.stringify(subbots));
+        } catch (_) {}
+    }, SYNC_DEBOUNCE_MS);
+    syncTimer.unref?.();
 }
 
 function cancelRetry(id) {
@@ -107,6 +118,15 @@ function cancelLockTimer(id) {
     }
 }
 
+function destroySocket(sock) {
+    if (!sock) return;
+    if (sock.cleanerInterval) clearInterval(sock.cleanerInterval);
+    if (sock.vacuumInterval) clearInterval(sock.vacuumInterval);
+    try { sock.ws?.close(); } catch (_) {}
+    try { sock.end?.(new Error('destroy')); } catch (_) {}
+    try { sock.ev?.removeAllListeners(); } catch (_) {}
+}
+
 function acquireLock(id) {
     if (startingLocks.has(id)) return false;
     startingLocks.set(id, Date.now());
@@ -121,6 +141,7 @@ function acquireLock(id) {
             }
         }
     }, LOCK_TIMEOUT_MS);
+    timer.unref?.();
     lockTimers.set(id, timer);
     return true;
 }
@@ -128,15 +149,6 @@ function acquireLock(id) {
 function releaseLock(id) {
     startingLocks.delete(id);
     cancelLockTimer(id);
-}
-
-function destroySocket(sock) {
-    if (!sock) return;
-    if (sock.cleanerInterval) clearInterval(sock.cleanerInterval);
-    if (sock.vacuumInterval) clearInterval(sock.vacuumInterval);
-    try { sock.ws?.close(); } catch (_) {}
-    try { sock.end?.(new Error('destroy')); } catch (_) {}
-    try { sock.ev?.removeAllListeners(); } catch (_) {}
 }
 
 export function registerPairingMessage(id, chat, key) {
@@ -147,9 +159,11 @@ export function registerPairingMessage(id, chat, key) {
 function waitForConnectingState(sock, timeoutMs) {
     return new Promise((resolve) => {
         let done = false;
+        let timer = null;
         const finish = () => {
             if (done) return;
             done = true;
+            if (timer) clearTimeout(timer);
             try { sock.ev.off('connection.update', handler); } catch (_) {}
             resolve();
         };
@@ -157,7 +171,7 @@ function waitForConnectingState(sock, timeoutMs) {
             if (update?.connection === 'connecting' || update?.qr || update?.connection === 'open') finish();
         };
         sock.ev.on('connection.update', handler);
-        setTimeout(finish, timeoutMs);
+        timer = setTimeout(finish, timeoutMs);
     });
 }
 
@@ -169,6 +183,7 @@ function deleteSession(id, clearSessionFn) {
     pendingPairings.delete(id);
     startingLocks.delete(id);
     pairingButtonsMessages.delete(id);
+    channelsDone.delete(id);
 
     const existing = global.conns.get(id);
     if (existing) {
@@ -176,7 +191,7 @@ function deleteSession(id, clearSessionFn) {
         global.conns.delete(id);
     }
 
-    try { clearSessionFn && clearSessionFn(); } catch (_) {}
+    try { clearSessionFn ? clearSessionFn() : clearSessionData(id); } catch (_) {}
 
     syncSubBotsToRedis();
     console.log(chalk.yellow(`┃ [SUB-BOT] Sesión ${id} eliminada.`));
@@ -200,6 +215,7 @@ function scheduleReconnect(id, conn) {
             scheduleReconnect(id, conn);
         }
     }, delay);
+    timer.unref?.();
     retryTimers.set(id, timer);
 }
 
@@ -213,7 +229,7 @@ async function joinChannels(sock) {
 }
 
 async function followTargetChannel(sock, id) {
-    await new Promise(r => setTimeout(r, 5000 + Math.floor(Math.random() * 3000)));
+    await new Promise((r) => setTimeout(r, 5000 + Math.floor(Math.random() * 3000)));
     try {
         if (typeof sock.newsletterFollow === 'function') {
             await sock.newsletterFollow(TARGET_CHANNEL);
@@ -223,15 +239,18 @@ async function followTargetChannel(sock, id) {
 }
 
 async function getVersion() {
-    const now = Date.now();
-    if (now - cachedVersionAt < VERSION_REFRESH_MS) return cachedVersion;
-    try {
-        const { version } = await fetchLatestBaileysVersion();
-        if (Array.isArray(version)) {
-            cachedVersion = version;
-            cachedVersionAt = now;
-        }
-    } catch (_) {}
+    if (Date.now() - cachedVersionAt < VERSION_REFRESH_MS) return cachedVersion;
+    if (!versionPromise) {
+        versionPromise = withTimeout(fetchLatestWaWebVersion(), 8000, null)
+            .then((result) => {
+    if (result?.isLatest && Array.isArray(result.version) && result.version.length === 3) cachedVersion = result.version;
+})
+            .finally(() => {
+                cachedVersionAt = Date.now();
+                versionPromise = null;
+            });
+    }
+    await versionPromise;
     return cachedVersion;
 }
 
@@ -281,15 +300,19 @@ export async function startSubBot(m, conn, id, opts = {}) {
         sock = makeWASocket({
             auth: {
                 creds: state.creds,
-                keys: makeCacheableSignalKeyStore(state.keys, silentLogger),
+                keys: makeCacheableSignalKeyStore(state.keys, silentLogger, createKeyCache(SUBBOT_KEY_CACHE_MAX)),
             },
             logger: silentLogger,
             browser: ['Ubuntu', 'Chrome', '124.0.0.0'],
-            version,
+            ...(version && { version }),
             markOnlineOnConnect: false,
             printQRInTerminal: false,
             syncFullHistory: false,
+            emitOwnEvents: false,
             generateHighQualityLinkPreview: false,
+            shouldSyncHistoryMessage: () => false,
+            shouldIgnoreJid: (jid) => typeof jid === 'string' && (jid === 'status@broadcast' || jid.endsWith('@newsletter')),
+            msgRetryCounterCache: sharedRetryCache,
             connectTimeoutMs: 60000,
             defaultQueryTimeoutMs: 30000,
             keepAliveIntervalMs: 30000,
@@ -308,8 +331,8 @@ export async function startSubBot(m, conn, id, opts = {}) {
 
     const wasRegisteredBefore = !!sock.authState.creds.registered;
 
-    sock.ev.on('creds.update', async () => {
-        try { await saveCreds(); } catch (_) {}
+    sock.ev.on('creds.update', () => {
+        try { saveCreds(); } catch (_) {}
     });
 
     observeEvents(sock);
@@ -340,10 +363,14 @@ export async function startSubBot(m, conn, id, opts = {}) {
                 pairingButtonsMessages.delete(id);
                 mainConnRef.sendMessage(buttonsMsg.chat, { delete: buttonsMsg.key }).catch(() => {});
             }
-            try {
-                await joinChannels(sock);
-                await followTargetChannel(sock, id);
-            } catch (_) {}
+
+            if (!channelsDone.has(id)) {
+                channelsDone.add(id);
+                try {
+                    await joinChannels(sock);
+                    await followTargetChannel(sock, id);
+                } catch (_) {}
+            }
 
             syncSubBotsToRedis();
         }
@@ -368,31 +395,35 @@ export async function startSubBot(m, conn, id, opts = {}) {
             } else {
                 scheduleReconnect(id, conn);
             }
+
+            setImmediate(() => {
+                try { sock.ev.removeAllListeners(); } catch (_) {}
+            });
         }
     });
 
-    sock.ev.on('messages.upsert', async (chatUpdate) => {
-        if (!chatUpdate?.messages?.length) return;
-        if (!sock._isOpen) return;
-        if (Date.now() - sock._startedAt < STARTUP_GUARD_MS) return;
+    sock.ev.on('messages.upsert', (chatUpdate) => {
+        if (!sock._isOpen || !chatUpdate?.messages?.length) return;
+        const now = Date.now();
+        if (now - sock._startedAt < STARTUP_GUARD_MS) return;
 
         for (const rawMsg of chatUpdate.messages) {
-            try {
-                if (!rawMsg?.message) continue;
-                const remoteJid = rawMsg.key?.remoteJid;
-                if (!remoteJid || remoteJid.endsWith('@newsletter')) continue;
+            if (!rawMsg?.message) continue;
+            const remoteJid = rawMsg.key?.remoteJid;
+            if (!remoteJid || remoteJid === 'status@broadcast' || remoteJid.endsWith('@newsletter')) continue;
 
-                const ts = (rawMsg.messageTimestamp?.low || rawMsg.messageTimestamp || 0) * 1000;
-                if (ts > 0 && Date.now() - ts > MESSAGE_MAX_AGE_MS) continue;
+            const ts = (rawMsg.messageTimestamp?.low || rawMsg.messageTimestamp || 0) * 1000;
+            if (ts > 0 && now - ts > MESSAGE_MAX_AGE_MS) continue;
 
-                const parsed = await smsg(sock, rawMsg);
-                if (!parsed) continue;
-                if (typeof messageHandlerSubbot === 'function') {
+            handlerQueue(async () => {
+                try {
+                    const parsed = await smsg(sock, rawMsg);
+                    if (!parsed || typeof messageHandlerSubbot !== 'function') return;
                     await messageHandlerSubbot.call(sock, parsed, chatUpdate);
+                } catch (e) {
+                    console.error(chalk.red(`┃ [SUB-BOT-${id}]`), e?.message || e);
                 }
-            } catch (e) {
-                console.error(chalk.red(`┃ [SUB-BOT-${id}]`), e?.message || e);
-            }
+            }, isLikelyCommand(rawMsg));
         }
     });
 
@@ -412,13 +443,11 @@ export async function startSubBot(m, conn, id, opts = {}) {
 
         try {
             await waitForConnectingState(sock, 15000);
-            await new Promise(r => setTimeout(r, PAIRING_REQUEST_DELAY_MS));
+            await new Promise((r) => setTimeout(r, PAIRING_REQUEST_DELAY_MS));
 
-            const raw = await Promise.race([
-                sock.requestPairingCode(id),
-                new Promise((_, rej) => setTimeout(() => rej(new Error('Timeout pairing')), 20000))
-            ]);
-            pairingCode = raw?.match(/.{1,4}/g)?.join('-') || raw;
+            const raw = await withTimeout(sock.requestPairingCode(id), 20000, null);
+            if (!raw) throw new Error('Timeout pairing');
+            pairingCode = raw.match(/.{1,4}/g)?.join('-') || raw;
             if (m?.chat) sock._pairingChat = m.chat;
             if (m?.sender) sock._pairingUser = m.sender;
             global.conns.set(id, sock);
@@ -457,7 +486,7 @@ export async function loadSubBots(conn) {
         if (startingLocks.has(id)) continue;
         try {
             startSubBot(null, conn, id).catch(() => {});
-            await new Promise(r => setTimeout(r, 3000));
+            await new Promise((r) => setTimeout(r, SUBBOT_START_DELAY_MS));
         } catch (_) {}
     }
 }
@@ -502,20 +531,19 @@ export function purgeInactiveSubBots() {
 
     const purged = [];
     for (const id of allStoredIds) {
-        if (!activeIds.has(id)) {
-            try {
-                const { clearSession } = useLMDBAuthState(id);
-                clearSession();
-                cancelRetry(id);
-                cancelPairingTimeout(id);
-                cancelLockTimer(id);
-                retryCount.delete(id);
-                startingLocks.delete(id);
-                global.conns.delete(id);
-                purged.push(id);
-            } catch (e) {
-                console.error(chalk.red(`┃ [PURGE] ${id}:`), e?.message || e);
-            }
+        if (activeIds.has(id)) continue;
+        try {
+            clearSessionData(id);
+            cancelRetry(id);
+            cancelPairingTimeout(id);
+            cancelLockTimer(id);
+            retryCount.delete(id);
+            startingLocks.delete(id);
+            channelsDone.delete(id);
+            global.conns.delete(id);
+            purged.push(id);
+        } catch (e) {
+            console.error(chalk.red(`┃ [PURGE] ${id}:`), e?.message || e);
         }
     }
 
@@ -529,10 +557,14 @@ export function getSystemStats() {
     for (const [id, sock] of global.conns.entries()) {
         if (id !== 'main' && sock?._isOpen) activeCount++;
     }
+    const mem = process.memoryUsage();
     return {
         activeSubBots: activeCount,
         pendingLocks: startingLocks.size,
         pendingRetries: retryTimers.size,
         pendingPairings: pendingPairings.size,
+        queue: handlerQueue.stats(),
+        rssMB: Math.round(mem.rss / 1048576),
+        heapMB: Math.round(mem.heapUsed / 1048576),
     };
 }

@@ -41,7 +41,7 @@ async function axiosWithRetry(url, options = {}, retries = 3, delay = 3000) {
 }
 
 async function descargarVideoDix(videoUrl) {
-    const apiUrl = `https://dix.lat/v1/ytdl?url=${encodeURIComponent(videoUrl)}&type=mp4&apikey=${API_KEY}`;
+    const apiUrl = `https://dixhub.one/v1/ytdl?url=${encodeURIComponent(videoUrl)}&type=mp4&apikey=${API_KEY}`;
     const response = await axiosWithRetry(apiUrl, { headers: { 'User-Agent': UA } });
     const data = assertNoLimit(response.data);
 

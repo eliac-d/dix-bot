@@ -1,5 +1,8 @@
-import { jidDecode } from '@whiskeysockets/baileys'
-import { getRealJid } from '../../../core/identifier.js'
+import {
+  resolveProfile,
+  senderSources,
+  findPendingGame
+} from './marriage-ids.js'
 
 export const rejectCommand = {
     category: 'social',
@@ -7,27 +10,22 @@ export const rejectCommand = {
         rechazar: {
             name: 'rechazar',
             alias: [],
-            run: async (m, { conn, text, command, user, usedPrefix }) => {
+            run: async (m, { conn }) => {
                 global.weddingGames = global.weddingGames || {}
 
-                const emisorJid = m.sender
-                const llaveChat = m.chat
-
-                const dbUser = await global.User.findOne({ id: emisorJid })
-                if (!dbUser) {
-                    return m.reply('*♛ ERROR ✧*\n\n╰❒ Perfil no cargado. Escribe algo más para registrarte.')
+                const emisor = await resolveProfile(conn, senderSources(m))
+                if (!emisor.ids.length) {
+                    return m.reply('*♛ ERROR ✧*\n\n╰❒ No se pudo identificar tu perfil. Intenta de nuevo.')
                 }
 
-                const idJuego = Object.keys(global.weddingGames).find(key => 
-                    key.startsWith(llaveChat) && global.weddingGames[key].receptor === emisorJid
-                )
-                const juego = idJuego ? global.weddingGames[idJuego] : null
+                const pending = findPendingGame(m.chat, emisor)
+                if (!pending) return m.reply('*♛ AVISO ✧*\n\n╰❒ No tienes peticiones pendientes.')
 
-                if (!juego) return m.reply('*♛ AVISO ✧*\n\n╰❒ No tienes peticiones pendientes.')
+                const { key, game } = pending
+                clearTimeout(game.timeout)
+                delete global.weddingGames[key]
 
-                clearTimeout(juego.timeout)
-                delete global.weddingGames[idJuego]
-                return m.reply(juego.tipo === 'divorcio' ? '*♛ DIVORCIO CANCELADO ✧*' : '*♛ PROPUESTA RECHAZADA ✧*')
+                return m.reply(game.tipo === 'divorcio' ? '*♛ DIVORCIO CANCELADO ✧*' : '*♛ PROPUESTA RECHAZADA ✧*')
             }
         }
     }

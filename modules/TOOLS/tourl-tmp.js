@@ -64,7 +64,7 @@ export const tmpUploadCommand = {
                             const blob = new Blob([buffer], { type: mime || type?.mime || 'application/octet-stream' });
                             formData.append('file', blob, fileName);
 
-                            const apiUrl = `https://cdn.dix.lat/upload/tmp?ttl=${ttl}`;
+                            const apiUrl = `https://cdn.dixhub.one/upload/tmp?ttl=${ttl}`;
 
                             const response = await fetch(apiUrl, {
                                 method: 'POST',

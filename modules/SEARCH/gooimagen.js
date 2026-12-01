@@ -15,7 +15,7 @@ export const googleImage = {
                     const { json } = await dispatchMediaTask({
                         type: 'fetch_json',
                         method: 'GET',
-                        url: `https://dix.lat/v1/gooimagen?q=${encodeURIComponent(text)}&apikey=${apikey}`,
+                        url: `https://dixhub.one/v1/gooimagen?q=${encodeURIComponent(text)}&apikey=${apikey}`,
                         headers: { 'Accept': 'application/json' }
                     });
 

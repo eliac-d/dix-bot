@@ -16,7 +16,7 @@ async function enviarPromptDixDeepAI(text, userId) {
 
   const apiKeyHeader = typeof apikey !== 'undefined' ? apikey : "";
 
-  const { data: res } = await axios.get(`https://dix.lat/v1/deepai`, {
+  const { data: res } = await axios.get(`https://dixhub.one/v1/deepai`, {
     params: payload,
     headers: {
       'x-api-key': apiKeyHeader,
@@ -84,7 +84,7 @@ async function obtenerAudioTTS(texto) {
   const buffers = [];
 
   for (const fragmento of fragmentos) {
-    const url = `https://dix.lat/v1/tts?text=${encodeURIComponent(fragmento)}&voice=${vozElegida}`;
+    const url = `https://dixhub.one/v1/tts?text=${encodeURIComponent(fragmento)}&voice=${vozElegida}`;
     const response = await fetch(url, {
       headers: {
         'x-api-key': apiKeyHeader
