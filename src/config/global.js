@@ -26,5 +26,5 @@ global.rmr = String.fromCharCode(8206).repeat(850);
 
 global.owner = [['50432955554'], ['5216711089134'], ['15614809253'], ['59163069329'], ['176742836768966']];
 global.dev1 = ['50432955554'];
-global.developer = 'Developed by dixhub.one. ';
+global.developer = 'Developed by Dix. ';
 global.v = '5'

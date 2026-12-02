@@ -91,7 +91,7 @@ export const uploadCommand = {
                             txt += `\n`;
                         }
 
-                        txt += `> *Powered by dixhub.one - Deylin.*`;
+                        txt += `> *Powered by Dix cdn - Deylin.*`;
 
                         await conn.sendMessage(m.chat, { text: txt }, { quoted: m });
                         await m.react('✅');

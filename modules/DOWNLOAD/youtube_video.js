@@ -1,4 +1,3 @@
-import yts from 'yt-search';
 import * as pix from 'pixcore';
 import axios from 'axios';
 import fetch from 'node-fetch';
@@ -7,6 +6,22 @@ import { DAILY_LIMIT_MESSAGE, assertNoLimit, isLimitError } from '../../src/util
 
 const UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
 const API_KEY = apikey;
+
+function parseDurationToSeconds(duracion) {
+    if (!duracion || typeof duracion !== 'string') return 0;
+    const parts = duracion.trim().split(':').map(Number);
+    if (parts.some(n => Number.isNaN(n))) return 0;
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    if (parts.length === 1) return parts[0];
+    return 0;
+}
+
+function extractVideoIdFromUrl(url) {
+    if (!url || typeof url !== 'string') return '';
+    const match = url.match(/(?:https?:\/\/)?(?:(?:www|m|music)\.)?(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|shorts\/|live\/|watch\?(?:.*&)?v=))([a-zA-Z0-9_-]{11})/);
+    return match ? match[1] : '';
+}
 
 async function getOptimizedThumbnail(url) {
     if (!url) return Buffer.alloc(0);
@@ -38,6 +53,18 @@ async function axiosWithRetry(url, options = {}, retries = 3, delay = 3000) {
             throw error;
         }
     }
+}
+
+async function buscarYouTubeDix(query) {
+    const apiUrl = `https://dixhub.one/v1/sh/ytsearch?q=${encodeURIComponent(query)}`;
+    const response = await axiosWithRetry(apiUrl, { headers: { 'User-Agent': UA } });
+    const data = assertNoLimit(response.data);
+
+    if (data && data.success && data.data && Array.isArray(data.data.results) && data.data.results.length > 0) {
+        return data.data.results[0];
+    }
+
+    return null;
 }
 
 async function descargarVideoDix(videoUrl) {
@@ -75,31 +102,29 @@ export const downloadsModule = {
                     try {
                         if (videoMatch && videoMatch[1]) {
                             const videoId = videoMatch[1];
-                            const r = await yts({ videoId });
-
-                            if (r && r.videoId) {
-                                videoSearchResult = r;
-                            } else {
-                                const searchResults = await yts(`https://www.youtube.com/watch?v=${videoId}`);
-                                videoSearchResult = searchResults?.videos?.[0];
-                            }
+                            const cleanUrl = `https://www.youtube.com/watch?v=${videoId}`;
+                            videoSearchResult = await buscarYouTubeDix(cleanUrl);
                         } else {
-                            const searchResults = await yts(text);
-                            videoSearchResult = searchResults?.videos?.[0];
+                            videoSearchResult = await buscarYouTubeDix(text.trim());
                         }
-                    } catch (ytsErr) {
+                    } catch (searchErr) {
+                        if (isLimitError(searchErr)) {
+                            return conn.reply(m.chat, DAILY_LIMIT_MESSAGE, m);
+                        }
                         return conn.reply(m.chat, 'Error de conexión con el servicio de búsqueda de YouTube. Intenta de nuevo.', m);
                     }
 
                     if (!videoSearchResult) return conn.reply(m.chat, 'No se encontraron resultados de YouTube.', m);
 
+                    const durationSeconds = parseDurationToSeconds(videoSearchResult.duracion);
                     const maxDurationSeconds = 600;
-                    if (videoSearchResult.seconds && videoSearchResult.seconds > maxDurationSeconds) {
-                        const videoId = videoSearchResult.videoId;
+                    const videoId = extractVideoIdFromUrl(videoSearchResult.url) || (videoMatch?.[1] ?? '');
+
+                    if (durationSeconds > maxDurationSeconds) {
                         const directUrl = `https://y2mate.gs/#${videoId}/mp4`;
                         const h = `El archivo que intentas descargar excede el tiempo permitido en este sistema de automatización.\n\n` +
                             `TITULO: ${videoSearchResult.title || 'No disponible'}\n` +
-                            `DURACION: ${videoSearchResult.timestamp || videoSearchResult.seconds + ' segundos'}\n` +
+                            `DURACION: ${videoSearchResult.duracion || durationSeconds + ' segundos'}\n` +
                             `LIMITE PERMITIDO: 10 minutos\n\n` +
                             `Si deseas descargar este contenido multimedia, puedes acceder directamente a nuestra página web y descargarlo ahí:\n` +
                             `${directUrl}`;
@@ -114,9 +139,8 @@ export const downloadsModule = {
                         return;
                     }
 
-                    const videoId = videoSearchResult.videoId;
-                    const videoUrl = 'https://www.youtube.com/watch?v=' + videoId;
-                    const thumbUrl = videoSearchResult.image || videoSearchResult.thumbnail;
+                    const videoUrl = videoSearchResult.url || (videoId ? `https://www.youtube.com/watch?v=${videoId}` : text.trim());
+                    const thumbUrl = videoSearchResult.miniatura || '';
 
                     let thumbnailBuffer;
                     try {
@@ -126,10 +150,10 @@ export const downloadsModule = {
                     }
 
                     const infoMessage = `TÍTULO: ${videoSearchResult.title || 'No disponible'}\n` +
-                        `CANAL: ${videoSearchResult.author?.name || 'No disponible'}\n` +
-                        `DURACIÓN: ${videoSearchResult.timestamp || videoSearchResult.duration?.toString() || 'No disponible'}\n` +
-                        `VISTAS: ${videoSearchResult.views?.toLocaleString() || 'No disponible'}\n` +
-                        `FECHA: ${videoSearchResult.ago || 'No disponible'}\n\n` +
+                        `CANAL: ${videoSearchResult.canal || 'No disponible'}\n` +
+                        `DURACIÓN: ${videoSearchResult.duracion || 'No disponible'}\n` +
+                        `VISTAS: ${videoSearchResult.vistas?.toLocaleString() || 'No disponible'}\n` +
+                        `FECHA: ${videoSearchResult.publicado || 'No disponible'}\n\n` +
                         `${videoUrl}\n\n✦ *Descargado mediante Y2Mate.gs*`;
 
                     await conn.sendPreviewMessage(m.chat, infoMessage, {
@@ -137,7 +161,7 @@ export const downloadsModule = {
                         ratio: 'landscape',
                         url: videoUrl,
                         thumbnail: thumbUrl,
-                        title: videoSearchResult.title,
+                        title: videoSearchResult.titulo,
                         body: developer,
                         quoted: m,
                         mentions: [m.sender],
@@ -154,7 +178,7 @@ export const downloadsModule = {
                             const workerResponse = await dispatchMediaTask({ type: 'download_buffer', url: downloadUrl });
                             if (!workerResponse || !workerResponse.buffer) throw new Error('Error al descargar el búfer de video desde el worker.');
 
-                            const videoTitle = scraperResult.title || videoSearchResult.title;
+                            const videoTitle = scraperResult.title || videoSearchResult.titulo;
                             const captionWithCredit = `${videoTitle}\n\n> *Descargado mediante Y2Mate.gs*`;
 
                             if (isDocument) {

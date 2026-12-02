@@ -90,7 +90,7 @@ export const tmpUploadCommand = {
                     }
 
                     if (uploadedFiles.length > 0) {
-                        let txt = `*── 「 DIX.LAT TEMPORAL 」 ──*\n\n`;
+                        let txt = `*── 「 DIX CDN TEMPORAL 」 ──*\n\n`;
 
                         if (uploadedFiles.length === 1) {
                             let result = uploadedFiles[0];

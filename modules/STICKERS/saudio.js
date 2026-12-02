@@ -483,16 +483,46 @@ function esWebpAnimado(buffer) {
         return buffer.includes(Buffer.from('ANIM'))
 }
 
+async function normalizarColorVideo(rutaEntrada, rutaFija) {
+        const filtros = [
+                'h264_metadata=matrix_coefficients=1:colour_primaries=1:transfer_characteristics=1:video_full_range_flag=0',
+                'hevc_metadata=matrix_coefficients=1:colour_primaries=1:transfer_characteristics=1:video_full_range_flag=0'
+        ]
+
+        for (const filtro of filtros) {
+                try {
+                        await execFileAsync('ffmpeg', [
+                                '-y',
+                                '-i', rutaEntrada,
+                                '-map', '0:v:0',
+                                '-an',
+                                '-c:v', 'copy',
+                                '-bsf:v', filtro,
+                                rutaFija
+                        ])
+
+                        const estado = await fs.stat(rutaFija)
+
+                        if (estado.size > 0) return rutaFija
+                } catch {}
+        }
+
+        return rutaEntrada
+}
+
 async function convertirVideoWebp(buffer) {
         const idTemporal = randomBytes(6).toString('hex')
 
         const rutaEntrada = path.join(os.tmpdir(), `as_vid_${idTemporal}.mp4`)
+        const rutaFija = path.join(os.tmpdir(), `as_fix_${idTemporal}.mp4`)
         const rutaSalida = path.join(os.tmpdir(), `as_out_${idTemporal}.webp`)
+
+        let entradaFinal = rutaEntrada
 
         const intentarCodificacion = async (fps, calidad) => {
                 await execFileAsync('ffmpeg', [
                         '-y',
-                        '-i', rutaEntrada,
+                        '-i', entradaFinal,
                         '-t', String(DURACION_MAXIMA),
                         '-vf', `fps=${fps},scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=#00000000,setsar=1`,
                         '-c:v', 'libwebp',
@@ -502,7 +532,7 @@ async function convertirVideoWebp(buffer) {
                         '-loop', '0',
                         '-preset', 'picture',
                         '-an',
-                        '-vsync', '0',
+                        '-fps_mode', 'passthrough',
                         rutaSalida
                 ])
 
@@ -511,6 +541,8 @@ async function convertirVideoWebp(buffer) {
 
         try {
                 await fs.writeFile(rutaEntrada, buffer)
+
+                entradaFinal = await normalizarColorVideo(rutaEntrada, rutaFija)
 
                 const perfiles = [
                         [10, 50],
@@ -530,6 +562,7 @@ async function convertirVideoWebp(buffer) {
                 return webp
         } finally {
                 await fs.unlink(rutaEntrada).catch(() => {})
+                await fs.unlink(rutaFija).catch(() => {})
                 await fs.unlink(rutaSalida).catch(() => {})
         }
 }

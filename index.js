@@ -1,5 +1,7 @@
+
+
+
 import './src/config/index.js';
-import 'dotenv/config';
 import { platform } from 'process';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path, { join, basename } from 'path';

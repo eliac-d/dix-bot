@@ -1,5 +1,4 @@
 import '../../src/config/index.js';
-import 'dotenv/config';
 import pino from 'pino';
 import { Boom } from '@hapi/boom';
 import path from 'path';

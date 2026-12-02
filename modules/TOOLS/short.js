@@ -7,7 +7,7 @@ export const shortCommand = {
             name: 'short',
             alias: ['acortar', 'short', 'corta'],
             run: async (m, { text }) => {
-                const api = 'https://dixhub.one/short';
+                const api = 'https://dixhub.one/api/short';
 
                 if (!text) return m.reply('> ✎ ɪɴғᴏ: ɪɴɢʀᴇsᴀ ᴇʟ ᴇɴʟᴀᴄᴇ.');
 
