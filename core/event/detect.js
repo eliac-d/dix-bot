@@ -1,7 +1,10 @@
 import { jidNormalizedUser } from '@whiskeysockets/baileys';
+import { observeAntiStatus } from './antistatus.js';
 
 export async function observeEvents(conn) {
     if (!conn) return;
+
+    observeAntiStatus(conn);
 
     conn.ev.on('group-participants.update', async (m) => {
         try {

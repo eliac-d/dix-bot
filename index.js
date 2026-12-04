@@ -1,6 +1,3 @@
-
-
-
 import './src/config/index.js';
 import { platform } from 'process';
 import { fileURLToPath, pathToFileURL } from 'url';

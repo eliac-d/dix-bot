@@ -3,7 +3,7 @@ export const enableCommand = {
     commands: {
         enable: {
             name: 'enable',
-            alias: ['welcome', 'bv', 'detect', 'antisub', 'antilink', 'antilink2', 'modoadmin', 'antitoxic', 'nsfw', 'antibots', 'autoaceptar', 'autoresponder', 'autochat', 'respuestas', 'auto-responder'],
+            alias: ['welcome', 'bv', 'detect', 'antisub', 'antilink', 'antilink2', 'modoadmin', 'antitoxic', 'nsfw', 'antibots', 'autoaceptar', 'autoresponder', 'antistatus', 'autochat', 'respuestas', 'auto-responder'],
             admin: true,
             group: true,
             run: async function (m, { conn, command, args, chat }) {
@@ -17,6 +17,7 @@ export const enableCommand = {
                     'antilink2': 'antiLink2',
                     'antibots': 'antiBots',
                     'antitoxic': 'antiToxic',
+                    'antistatus': 'antistatus',
                     'autoaceptar': 'autoaceptar',
                     'nsfw': 'nsfw',
                     'modoadmin': 'modoadmin', 
@@ -34,6 +35,7 @@ export const enableCommand = {
                         { name: 'Bienvenida', key: 'welcome' },
                         { name: 'Anti-Links', key: 'antiLink' },
                         { name: 'Anti-Links2', key: 'antiLink2' },
+                        { name: 'Anti-status', key: 'antistatus' },
                         { name: 'Anti-Toxic', key: 'antiToxic' },
                         { name: 'Modo Admin', key: 'modoadmin' }, 
                         { name: 'Detect', key: 'detect' }, 

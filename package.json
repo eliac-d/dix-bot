@@ -7,6 +7,9 @@
   "engines": {
     "node": ">=22.0.0"
   },
+  "scripts": {
+    "start": "node index.js"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/eliac-d/dix-bot.git"

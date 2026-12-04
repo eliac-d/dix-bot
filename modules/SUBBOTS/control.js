@@ -50,7 +50,7 @@ export const botControl = {
         bot: {
             name: 'bot',
             alias: ['onchat'],
-            admin: true,
+            admin: false,
             rowner: false,
             self: true,
             run: async (m, { conn, args, usedPrefix, command, isROwner, isAdmin }) => {

@@ -41,25 +41,26 @@
     ]
   },
   "3": {
-    "name": "Kirito",
-    "ids": [
-      "default"
-    ],
-    "botNames": [
-      "❖ 𝑲𝑰𝑹𝑰𝑻𝑶 - 𝑩𝑶𝑻 𝑴𝑫 ❖",
-      "⧫ Kɪʀɪᴛᴏ-Bᴏᴛ MD ⧫",
-      "𖦹 𝘒𝘪𝘳𝘪𝘵𝘰𝘉𝘰𝘵 𝘔𝘋 𖦹",
-      "⌠ 𝙆𝙞𝙧𝙞𝙩𝙤-𝘽𝙤𝙩 𝙈𝘿 ⌡"
-    ],
-    "botImages": [
-      "https://cdn.dixhub.one/me/ih8l_20261121-r2x1-9lja-a8c2.jpg",
-      "https://cdn.dixhub.one/me/1tte_20261121-r2x1-eu66-c72d.jpg",
-      "https://cdn.dixhub.one/me/263a_20261121-r2x1-txi2-a511.jpg",
-      "https://cdn.dixhub.one/me/54r3_20261121-r2x1-sf3j-1ccc.jpg",
-      "https://cdn.dixhub.one/me/7o6g_20261121-r2x1-33pb-abeb.jpg",
-      "https://cdn.dixhub.one/me/9gwo_20261121-r2x1-abmd-2bc8.jpg"
-    ]
-  },
+  "name": "Kirito",
+  "ids": [
+    "default"
+  ],
+  "botNames": [
+    "🎄 ❖ 𝑲𝑰𝑹𝑰𝑻𝑶 - 𝑩𝑶𝑻 𝑴𝑫 ❖ 🎅",
+    "❄ ⧫ Kɪʀɪᴛᴏ-Bᴏᴛ MD ⧫ ❄",
+    "🎁 𖦹 𝘒𝘪𝘳𝘪𝘵𝘰𝘉𝘰𝘵 𝘔𝘋 𖦹 🎁",
+    "🌟 ⌠ 𝙆𝙞𝙧𝙞𝙩𝙤-𝘽𝙤𝙩 𝙈𝘿 ⌡ 🌟"
+  ],
+  "botImages": [
+    "https://cdn.dixhub.one/me/ggbv_20261203-r2x1-dnqf-b77c.jpg",
+    "https://cdn.dixhub.one/me/mcql_20261203-r2x1-hyam-c053.jpg",
+    "https://cdn.dixhub.one/me/e3j8_20261203-r2x1-jijz-679d.jpg",
+    "https://cdn.dixhub.one/me/7ry6_20261203-r2x1-q8ff-b37e.jpg",
+    "https://cdn.dixhub.one/me/21jv_20261203-r2x1-wbcx-000f.jpg",
+    "https://cdn.dixhub.one/me/xzsx_20261203-r2x1-a54z-f414.jpg",
+    "https://cdn.dixhub.one/me/opz8_20261203-r2x1-9kee-8160.jpg"
+  ]
+},
   "4": {
     "name": "Minecraft",
     "ids": [],

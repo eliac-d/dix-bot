@@ -193,7 +193,7 @@ async function getChatData(chatJid) {
     if (!chat) {
         chat = await global.Chat.create({
             id: chatJid, isBanned: false, welcome: false, muto: false,
-            antiLink: true, antiLink2: false, antiCall: false, modoadmin: false,
+            antiLink: true, antiLink2: false, antistatus: false, modoadmin: false,
             antisub: false, detect: true, antiBots: false, mutos: [], nsfw: false,
             autoresponder: false, antiToxic: false, warns: [], botAsignado: ''
         }).catch(() => null);
