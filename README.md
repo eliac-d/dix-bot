@@ -1,3 +1,6 @@
+
+[![Architecture diagram of eliac-d/dix-bot](https://gitdiagram.com/eliac-d/dix-bot/diagram.png)](https://gitdiagram.com/eliac-d/dix-bot?utm_source=readme&utm_medium=picture)
+
 <!-- ◆ Kiriti-Bot-MD · README · Edición Black Swordsman ◆ -->
 
 <div align="center">
