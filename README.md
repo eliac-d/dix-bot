@@ -698,3 +698,6 @@ Ejecuta el comando que `pm2 startup` muestre en pantalla antes de `pm2 save`.
 <img src="assets/footer.svg" width="100%" alt="Logout"/>
 
 </div>
+
+
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/eliac-d/dix-bot?utm_source=readme&utm_medium=badge)
