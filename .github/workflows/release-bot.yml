@@ -1,0 +1,100 @@
+name: Build and Release Kiriti-Bot-MD Bundle
+
+on:
+  release:
+    types: [published, created]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de release (ej. v8.0.1)"
+        required: true
+        default: "v8.0.1"
+
+permissions:
+  contents: write
+
+jobs:
+  build-bundle:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --omit=dev
+
+      - name: Prepare Node 22 arm64 runtime binary
+        run: |
+          mkdir -p dist-bundle/runtime/bin dist-bundle/bot
+          NODE_VERSION="v22.12.0"
+          ARCHIVE="node-${NODE_VERSION}-linux-arm64.tar.xz"
+          curl -fsSL "https://nodejs.org/dist/${NODE_VERSION}/${ARCHIVE}" -o "/tmp/${ARCHIVE}"
+          tar -xf "/tmp/${ARCHIVE}" -C /tmp
+          cp "/tmp/node-${NODE_VERSION}-linux-arm64/bin/node" dist-bundle/runtime/bin/node
+          chmod +x dist-bundle/runtime/bin/node
+
+      - name: Assemble bot source and node_modules
+        run: |
+          cp -R index.js package.json package-lock.json dist-bundle/bot/
+          for dir in src lib plugins commands utils config; do
+            if [ -d "$dir" ]; then
+              cp -R "$dir" "dist-bundle/bot/$dir"
+            fi
+          done
+          cp -R node_modules dist-bundle/bot/node_modules
+          rm -rf dist-bundle/bot/data dist-bundle/bot/auth_info dist-bundle/bot/sessions
+
+      - name: Verify native canvas artifact presence
+        run: |
+          echo "Verificando binarios en @napi-rs/canvas..."
+          find dist-bundle/bot/node_modules/@napi-rs -maxdepth 4 -type f || true
+
+      - name: Create bundle archive and latest.json
+        run: |
+          TAG_NAME="${{ github.event.release.tag_name || inputs.tag }}"
+          VERSION="${TAG_NAME#v}"
+          BUNDLE_NAME="kiriti-bot-md-${TAG_NAME}-android-arm64.tar.gz"
+
+          tar -czf "${BUNDLE_NAME}" -C dist-bundle runtime bot
+          SHA256=$(sha256sum "${BUNDLE_NAME}" | awk '{print $1}')
+
+          REPO_SLUG="${{ github.repository }}"
+          DOWNLOAD_URL="https://github.com/${REPO_SLUG}/releases/download/${TAG_NAME}/${BUNDLE_NAME}"
+
+          cat > latest.json <<EOF
+          {
+            "name": "Kiriti-Bot-MD",
+            "version": "${VERSION}",
+            "tag": "${TAG_NAME}",
+            "arch": "android-arm64",
+            "entry": "bot/index.js",
+            "nodeBinary": "runtime/bin/node",
+            "url": "${DOWNLOAD_URL}",
+            "sha256": "${SHA256}"
+          }
+          EOF
+
+          cat latest.json
+          echo "BUNDLE_NAME=${BUNDLE_NAME}" >> "$GITHUB_ENV"
+          echo "TAG_NAME=${TAG_NAME}" >> "$GITHUB_ENV"
+
+      - name: Ensure GitHub Release exists
+        run: |
+          gh release view "${TAG_NAME}" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create "${TAG_NAME}" --repo "${{ github.repository }}" --title "Kiriti-Bot-MD ${TAG_NAME}" --notes "Compilación automática del sistema para Android arm64."
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload bundle and latest.json to Release
+        run: |
+          gh release upload "${TAG_NAME}" "${BUNDLE_NAME}" latest.json --clobber --repo "${{ github.repository }}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
