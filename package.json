@@ -1,6 +1,6 @@
 {
   "name": "Kiriti-Bot-MD",
-  "version": "8.0.1",
+  "version": "8.0.6",
   "description": "High-performance WhatsApp Bot (Multi-Device) with Command-Map architecture and minimalist serialization.",
   "main": "index.js",
   "type": "module",
